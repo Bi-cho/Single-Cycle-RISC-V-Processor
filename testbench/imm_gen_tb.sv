@@ -6,8 +6,16 @@
 // Testbench: Immediate Generator
 //
 // Descripción:
-// Verifica la generación y extensión de los valores inmediatos
-// requeridos durante el Capítulo 1 del proyecto.
+// Verifica la generación y extensión de los valores inmediatos.
+// Casos:
+//   IMM-01..04 : formatos I y S del Cap. 1 (regresión).
+//   IMM-05..09 : formato B (Cap. 3). Positivo, negativo, bit 11
+//                (viene de Instr[7]), campos medios en 1 y mínimo -4096.
+//   IMM-10..14 : formato J (Cap. 3). Positivo, negativo, bit 11
+//                (viene de Instr[20]), bit 12 (viene de Instr[19:12])
+//                y jal x0, 0 (fin de los programas).
+// Las codificaciones se calcularon con los campos del formato RISC-V
+// (ver comentario de cada caso) y se pueden revisar en Ripes o rvcodec.js.
 //
 // Autor / Verification Engineer:
 // Nombre: Andrés Rojas Viquez
@@ -20,6 +28,7 @@
 // 21/10/2026| Andrés Rojas Viquez | Primera versión
 // 21/10/2026 | Andrés Rojas Viquez  | Borrador de pruebas automaticas
 // 21/10/2026 | Andrés Rojas Viquez  | Simplificacion a las pruebas minimas del enunciado
+// 27/11/2026 | Gabriel Fernández Hidalgo | Cap. 3: casos B y J (IMM-05 a IMM-14)
 //
 // ============================================================
 
@@ -59,6 +68,79 @@ module imm_gen_tb;
         $display("IMM-04 esperado=ImmExt=fffffff0 obtenido=ImmExt=%h", ImmExt);
         if (ImmExt === 32'hFFFFFFF0) $display("IMM-04 PASS");
         else $display("IMM-04 FAIL");
+
+        // ================= Cap. 3: formato B (ImmSrc = 10) =================
+        // IMM-05: B positivo, beq x1, x2, +8.
+        Instr = 32'h00208463; ImmSrc = 2'b10;
+        #10;
+        $display("IMM-05 esperado=ImmExt=00000008 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h00000008) $display("IMM-05 PASS");
+        else $display("IMM-05 FAIL");
+
+        // IMM-06: B negativo, bne x6, x0, -8 (bucle hacia atrás).
+        Instr = 32'hFE031CE3; ImmSrc = 2'b10;
+        #10;
+        $display("IMM-06 esperado=ImmExt=fffffff8 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'hFFFFFFF8) $display("IMM-06 PASS");
+        else $display("IMM-06 FAIL");
+
+        // IMM-07: B con solo el bit 11, bge x5, x7, +2048. Instr[7] = 1 debe ir al bit 11.
+        Instr = 32'h0072D0E3; ImmSrc = 2'b10;
+        #10;
+        $display("IMM-07 esperado=ImmExt=00000800 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h00000800) $display("IMM-07 PASS");
+        else $display("IMM-07 FAIL");
+
+        // IMM-08: B con imm[10:1] en 1, beq x1, x2, +2046. Revisa Instr[30:25] e Instr[11:8].
+        Instr = 32'h7E208F63; ImmSrc = 2'b10;
+        #10;
+        $display("IMM-08 esperado=ImmExt=000007fe obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h000007FE) $display("IMM-08 PASS");
+        else $display("IMM-08 FAIL");
+
+        // IMM-09: B mínimo, beq x0, x0, -4096. Solo Instr[31] = 1 en el inmediato.
+        Instr = 32'h80000063; ImmSrc = 2'b10;
+        #10;
+        $display("IMM-09 esperado=ImmExt=fffff000 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'hFFFFF000) $display("IMM-09 PASS");
+        else $display("IMM-09 FAIL");
+
+
+        // ================= Cap. 3: formato J (ImmSrc = 11) =================
+        // IMM-10: J positivo, jal x1, +8.
+        Instr = 32'h008000EF; ImmSrc = 2'b11;
+        #10;
+        $display("IMM-10 esperado=ImmExt=00000008 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h00000008) $display("IMM-10 PASS");
+        else $display("IMM-10 FAIL");
+
+        // IMM-11: J negativo, jal x0, -12.
+        Instr = 32'hFF5FF06F; ImmSrc = 2'b11;
+        #10;
+        $display("IMM-11 esperado=ImmExt=fffffff4 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'hFFFFFFF4) $display("IMM-11 PASS");
+        else $display("IMM-11 FAIL");
+
+        // IMM-12: J con solo el bit 11, jal x0, +2048. Instr[20] = 1 debe ir al bit 11.
+        Instr = 32'h0010006F; ImmSrc = 2'b11;
+        #10;
+        $display("IMM-12 esperado=ImmExt=00000800 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h00000800) $display("IMM-12 PASS");
+        else $display("IMM-12 FAIL");
+
+        // IMM-13: J con solo el bit 12, jal x0, +4096. Instr[12] = 1 debe ir al bit 12.
+        Instr = 32'h0000106F; ImmSrc = 2'b11;
+        #10;
+        $display("IMM-13 esperado=ImmExt=00001000 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h00001000) $display("IMM-13 PASS");
+        else $display("IMM-13 FAIL");
+
+        // IMM-14: J cero, jal x0, 0 (0x0000006F, fin de los programas).
+        Instr = 32'h0000006F; ImmSrc = 2'b11;
+        #10;
+        $display("IMM-14 esperado=ImmExt=00000000 obtenido=ImmExt=%h", ImmExt);
+        if (ImmExt === 32'h00000000) $display("IMM-14 PASS");
+        else $display("IMM-14 FAIL");
 
         $finish;
     end
