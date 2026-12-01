@@ -101,7 +101,8 @@ Se revisaron los campos de los formatos R, I y S para obtener el código hexadec
 | Immediate Generator | [Abrir](https://edaplayground.com/x/wYfw) |
 | MUX | [Abrir](https://edaplayground.com/x/i8md) |
 | Control Unit | [Abrir](https://edaplayground.com/x/TUw6) |
-| **Integración (top)** | [Abrir](https://edaplayground.com/x/wYH8) |
+| Integración Capítulo 2 | [Abrir](https://edaplayground.com/x/wYH8) |
+| **Integración Capítulo 3** | [Abrir](https://www.edaplayground.com/x/jVRY) |
 
 ## Cómo ejecutar la simulación en EDA Playground
 
@@ -113,8 +114,8 @@ Se revisaron los campos de los formatos R, I y S para obtener el código hexadec
 
 ## Verificación del Capítulo 3 — Grupo 2
 
-Responsable: Andrés Rojas Viquez. Ejecución local: 30/11/2026 (Costa Rica),
-Icarus Verilog 12.0, `-Wall -g2012`. Base del código: `00bb14c`.
+Responsable: Andrés Rojas Viquez. Ejecución local: 01/12/2026 (Costa Rica),
+Icarus Verilog 12.0, `-Wall -g2012`. Base del código: `77e9713`.
 Las secciones anteriores conservan la documentación de los capítulos 1 y 2.
 
 Archivos de esta verificación:
@@ -198,22 +199,24 @@ ImmSrc: I=00, S=01, B=10, J=11; ResultSrc=10 debe seleccionar PC+4 para `jal`.
 | Branch Comparator | 13/13 PASS |
 | MUX 3:1 | 8/8 PASS |
 | Integración anterior (regresión) | INT-01 a INT-09: 9/9 PASS |
-| Integración Capítulo 3 | 82 comprobaciones: 18 PASS, 64 FAIL; salida de proceso 1 |
+| Integración Capítulo 3 | 82 comprobaciones: 82 PASS, 0 FAIL; salida de proceso 0 |
 
-El primer fallo es `C3-BEQ-T-PC-DESPUES`: esperado 00000018, obtenido 00000014.
-Desde ahí la ejecución no sigue la traza esperada y los fallos posteriores pueden
-ser consecuencia de esa desviación; los PASS aislados tampoco validan los casos
-cuya instrucción esperada no se ejecutó en el paso correspondiente.
-El top mantiene PCNext=PC+4, no conecta Branch/Jump ni el comparador, y conecta
-ResultSrc de 2 bits a una señal de 1 bit y un MUX 2:1. Debe completarse esa
-integración y repetir las pruebas. No se modificaron módulos de `src/`.
+El datapath integrado del commit `77e9713` supera todas las comprobaciones:
+bifurcaciones tomadas/no tomadas, signos y límites, jal y su retorno, omisiones,
+bucle finito, x0, reset y ausencia de escrituras indebidas. La simulación finaliza
+en 296 ns, antes del límite de 100 ciclos. No se modificaron módulos de `src/`
+ni testbenches para obtener estos resultados.
 
-El enlace de integración listado anteriormente corresponde al Capítulo 2;
-no se actualizó ni se afirma que verifique el Capítulo 3. Para reproducir esta
-prueba en EDA Playground, usar SystemVerilog, Icarus Verilog 12 y `-Wall -g2012`,
-todos los módulos de `src/` y **solo** `capitulo3_tb.sv` como testbench; agregar
-`program.hex` y `capitulo3.hex` con el contenido de los archivos de `programs/`.
-Para la regresión, seleccionar **solo** `riscv_single_cycle_tb.sv`.
-La evidencia registrada aquí es local; falta ejecutar y guardar la integración
-final en EDA Playground cuando el datapath esté conectado.
+La integración final está guardada en [EDA Playground](https://www.edaplayground.com/x/jVRY).
+El 01/12/2026 se ejecutó con Icarus Verilog 12.0 y opciones
+`-Wall -g2012 -s capitulo3_tb`: **82 PASS, 0 FAIL**, finalización en 296 ns.
+Se volvió a ejecutar la copia guardada y se obtuvo el mismo resultado.
+El Playground es público para quien tenga el enlace. Para reproducirlo, abrirlo
+y pulsar Run con una sesión de EDA Playground iniciada.
+
+`design.sv` reúne sin cambios los módulos de `src/`; `testbench.sv` contiene
+el mismo `capitulo3_tb.sv`, junto con `program.hex` y `capitulo3.hex` como archivos
+auxiliares. La salida de EDA está al final de `docs/resultados_capitulo3.txt`.
+Las pruebas unitarias y la regresión de esta actualización se ejecutaron localmente;
+el enlace del Capítulo 2 se conserva como referencia anterior.
 
