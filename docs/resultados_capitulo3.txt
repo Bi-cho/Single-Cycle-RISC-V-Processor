@@ -1,10 +1,10 @@
 Verificacion del Capitulo 3 - Grupo 2 (Samara)
 Responsable: Andres Rojas Viquez
-Fecha local: 30/11/2026 (Costa Rica)
-Base de src/: 00bb14c1eea9d846eabf05ab2cdbfc6e38e31577
+Fecha local: 01/12/2026 (Costa Rica)
+Base de src/: 77e9713
 Simulador: Icarus Verilog 12.0; opciones: -Wall -g2012; top seleccionado con -s.
-Ejecucion local; estos resultados no corresponden a EDA Playground.
-Los resultados historicos no se sustituyen por resultados supuestos.
+Las secciones iniciales corresponden a ejecucion local.
+La evidencia de integracion en EDA Playground se incluye al final.
 
 
 --- alu_tb ---
@@ -224,82 +224,82 @@ C3-INI-NEG-PC-DESPUES esperado=0000000c obtenido=0000000c PASS
 C3-INI-OMISION-PC-ANTES esperado=0000000c obtenido=0000000c PASS
 C3-INI-OMISION-PC-DESPUES esperado=00000010 obtenido=00000010 PASS
 C3-BEQ-T-PC-ANTES esperado=00000010 obtenido=00000010 PASS
-C3-BEQ-T-PC-DESPUES esperado=00000018 obtenido=00000014 FAIL
+C3-BEQ-T-PC-DESPUES esperado=00000018 obtenido=00000018 PASS
 C3-BEQ-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
-C3-BEQ-NT-PC-ANTES esperado=00000018 obtenido=00000014 FAIL
-C3-BEQ-NT-PC-DESPUES esperado=0000001c obtenido=00000018 FAIL
-C3-BEQ-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-BNE-T-PC-ANTES esperado=0000001c obtenido=00000018 FAIL
-C3-BNE-T-PC-DESPUES esperado=00000024 obtenido=0000001c FAIL
+C3-BEQ-NT-PC-ANTES esperado=00000018 obtenido=00000018 PASS
+C3-BEQ-NT-PC-DESPUES esperado=0000001c obtenido=0000001c PASS
+C3-BEQ-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BNE-T-PC-ANTES esperado=0000001c obtenido=0000001c PASS
+C3-BNE-T-PC-DESPUES esperado=00000024 obtenido=00000024 PASS
 C3-BNE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
-C3-BNE-NT-PC-ANTES esperado=00000024 obtenido=0000001c FAIL
-C3-BNE-NT-PC-DESPUES esperado=00000028 obtenido=00000020 FAIL
+C3-BNE-NT-PC-ANTES esperado=00000024 obtenido=00000024 PASS
+C3-BNE-NT-PC-DESPUES esperado=00000028 obtenido=00000028 PASS
 C3-BNE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
-C3-BGE-NEG-PC-ANTES esperado=00000028 obtenido=00000020 FAIL
-C3-BGE-NEG-PC-DESPUES esperado=0000002c obtenido=00000024 FAIL
-C3-BGE-NEG-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-BGE-POS-PC-ANTES esperado=0000002c obtenido=00000024 FAIL
-C3-BGE-POS-PC-DESPUES esperado=00000034 obtenido=00000028 FAIL
+C3-BGE-NEG-PC-ANTES esperado=00000028 obtenido=00000028 PASS
+C3-BGE-NEG-PC-DESPUES esperado=0000002c obtenido=0000002c PASS
+C3-BGE-NEG-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BGE-POS-PC-ANTES esperado=0000002c obtenido=0000002c PASS
+C3-BGE-POS-PC-DESPUES esperado=00000034 obtenido=00000034 PASS
 C3-BGE-POS-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
-C3-LW-MIN-PC-ANTES esperado=00000034 obtenido=00000028 FAIL
-C3-LW-MIN-PC-DESPUES esperado=00000038 obtenido=0000002c FAIL
-C3-MIN esperado=80000000 obtenido=xxxxxxxx FAIL
-C3-LW-MAX-PC-ANTES esperado=00000038 obtenido=0000002c FAIL
-C3-LW-MAX-PC-DESPUES esperado=0000003c obtenido=00000030 FAIL
-C3-MAX esperado=7fffffff obtenido=xxxxxxxx FAIL
-C3-BGE-MIN-PC-ANTES esperado=0000003c obtenido=00000030 FAIL
-C3-BGE-MIN-PC-DESPUES esperado=00000040 obtenido=00000034 FAIL
-C3-BGE-MIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-BGE-MAX-PC-ANTES esperado=00000040 obtenido=00000034 FAIL
-C3-BGE-MAX-PC-DESPUES esperado=00000048 obtenido=00000038 FAIL
-C3-BGE-MAX-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-JAL-PC-ANTES esperado=00000048 obtenido=00000038 FAIL
-C3-JAL-PC-DESPUES esperado=00000050 obtenido=0000003c FAIL
-C3-JAL-RETORNO esperado=0000004c obtenido=xxxxxxxx FAIL
-C3-BUCLE-INI-PC-ANTES esperado=00000050 obtenido=0000003c FAIL
-C3-BUCLE-INI-PC-DESPUES esperado=00000054 obtenido=00000040 FAIL
-C3-BUCLE-DEC1-PC-ANTES esperado=00000054 obtenido=00000040 FAIL
-C3-BUCLE-DEC1-PC-DESPUES esperado=00000058 obtenido=00000044 FAIL
-C3-BUCLE-T-PC-ANTES esperado=00000058 obtenido=00000044 FAIL
-C3-BUCLE-T-PC-DESPUES esperado=00000054 obtenido=00000048 FAIL
-C3-BUCLE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-BUCLE-DEC2-PC-ANTES esperado=00000054 obtenido=00000048 FAIL
-C3-BUCLE-DEC2-PC-DESPUES esperado=00000058 obtenido=0000004c FAIL
-C3-BUCLE-NT-PC-ANTES esperado=00000058 obtenido=0000004c FAIL
-C3-BUCLE-NT-PC-DESPUES esperado=0000005c obtenido=00000050 FAIL
-C3-BUCLE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-BUCLE-RESULTADO esperado=00000000 obtenido=xxxxxxxx FAIL
-C3-X0-ADDI-PC-ANTES esperado=0000005c obtenido=00000050 FAIL
-C3-X0-ADDI-PC-DESPUES esperado=00000060 obtenido=00000054 FAIL
-C3-X0-ADDI-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-X0-JAL-PC-ANTES esperado=00000060 obtenido=00000054 FAIL
-C3-X0-JAL-PC-DESPUES esperado=00000068 obtenido=00000058 FAIL
-C3-X0-JAL-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
-C3-X0-LECTURA-PC-ANTES esperado=00000068 obtenido=00000058 FAIL
-C3-X0-LECTURA-PC-DESPUES esperado=0000006c obtenido=0000005c FAIL
-C3-X0 esperado=00000000 obtenido=xxxxxxxx FAIL
-C3-SW-BUCLE-PC-ANTES esperado=0000006c obtenido=0000005c FAIL
-C3-SW-BUCLE-PC-DESPUES esperado=00000070 obtenido=00000060 FAIL
+C3-LW-MIN-PC-ANTES esperado=00000034 obtenido=00000034 PASS
+C3-LW-MIN-PC-DESPUES esperado=00000038 obtenido=00000038 PASS
+C3-MIN esperado=80000000 obtenido=80000000 PASS
+C3-LW-MAX-PC-ANTES esperado=00000038 obtenido=00000038 PASS
+C3-LW-MAX-PC-DESPUES esperado=0000003c obtenido=0000003c PASS
+C3-MAX esperado=7fffffff obtenido=7fffffff PASS
+C3-BGE-MIN-PC-ANTES esperado=0000003c obtenido=0000003c PASS
+C3-BGE-MIN-PC-DESPUES esperado=00000040 obtenido=00000040 PASS
+C3-BGE-MIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BGE-MAX-PC-ANTES esperado=00000040 obtenido=00000040 PASS
+C3-BGE-MAX-PC-DESPUES esperado=00000048 obtenido=00000048 PASS
+C3-BGE-MAX-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-JAL-PC-ANTES esperado=00000048 obtenido=00000048 PASS
+C3-JAL-PC-DESPUES esperado=00000050 obtenido=00000050 PASS
+C3-JAL-RETORNO esperado=0000004c obtenido=0000004c PASS
+C3-BUCLE-INI-PC-ANTES esperado=00000050 obtenido=00000050 PASS
+C3-BUCLE-INI-PC-DESPUES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-DEC1-PC-ANTES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-DEC1-PC-DESPUES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-T-PC-ANTES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-T-PC-DESPUES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BUCLE-DEC2-PC-ANTES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-DEC2-PC-DESPUES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-NT-PC-ANTES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-NT-PC-DESPUES esperado=0000005c obtenido=0000005c PASS
+C3-BUCLE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BUCLE-RESULTADO esperado=00000000 obtenido=00000000 PASS
+C3-X0-ADDI-PC-ANTES esperado=0000005c obtenido=0000005c PASS
+C3-X0-ADDI-PC-DESPUES esperado=00000060 obtenido=00000060 PASS
+C3-X0-ADDI-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-X0-JAL-PC-ANTES esperado=00000060 obtenido=00000060 PASS
+C3-X0-JAL-PC-DESPUES esperado=00000068 obtenido=00000068 PASS
+C3-X0-JAL-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-X0-LECTURA-PC-ANTES esperado=00000068 obtenido=00000068 PASS
+C3-X0-LECTURA-PC-DESPUES esperado=0000006c obtenido=0000006c PASS
+C3-X0 esperado=00000000 obtenido=00000000 PASS
+C3-SW-BUCLE-PC-ANTES esperado=0000006c obtenido=0000006c PASS
+C3-SW-BUCLE-PC-DESPUES esperado=00000070 obtenido=00000070 PASS
 C3-MEM-BUCLE esperado=00000000 obtenido=00000000 PASS
-C3-NO-SOPORTADA-PC-ANTES esperado=00000070 obtenido=00000060 FAIL
-C3-NO-SOPORTADA-PC-DESPUES esperado=00000074 obtenido=00000064 FAIL
+C3-NO-SOPORTADA-PC-ANTES esperado=00000070 obtenido=00000070 PASS
+C3-NO-SOPORTADA-PC-DESPUES esperado=00000074 obtenido=00000074 PASS
 C3-NO-SOPORTADA-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
-C3-SW-ENLACE-PC-ANTES esperado=00000074 obtenido=00000064 FAIL
-C3-SW-ENLACE-PC-DESPUES esperado=00000078 obtenido=00000068 FAIL
-C3-MEM-ENLACE esperado=0000004c obtenido=00000000 FAIL
-C3-MARCADOR-PC-ANTES esperado=00000078 obtenido=00000068 FAIL
-C3-MARCADOR-PC-DESPUES esperado=0000007c obtenido=0000006c FAIL
-C3-FINALIZACION esperado=00000001 obtenido=xxxxxxxx FAIL
-C3-OMISIONES esperado=00000000 obtenido=0000003f FAIL
-C3-FIN-PC-ANTES esperado=0000007c obtenido=0000006c FAIL
-C3-FIN-PC-DESPUES esperado=0000007c obtenido=00000070 FAIL
-C3-FIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-SW-ENLACE-PC-ANTES esperado=00000074 obtenido=00000074 PASS
+C3-SW-ENLACE-PC-DESPUES esperado=00000078 obtenido=00000078 PASS
+C3-MEM-ENLACE esperado=0000004c obtenido=0000004c PASS
+C3-MARCADOR-PC-ANTES esperado=00000078 obtenido=00000078 PASS
+C3-MARCADOR-PC-DESPUES esperado=0000007c obtenido=0000007c PASS
+C3-FINALIZACION esperado=00000001 obtenido=00000001 PASS
+C3-OMISIONES esperado=00000000 obtenido=00000000 PASS
+C3-FIN-PC-ANTES esperado=0000007c obtenido=0000007c PASS
+C3-FIN-PC-DESPUES esperado=0000007c obtenido=0000007c PASS
+C3-FIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
 C3-RESET-FINAL esperado=00000000 obtenido=00000000 PASS
 C3-RESET-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
-RESUMEN C3: total=82 PASS=18 FAIL=64
-FATAL: /workspace/revision-procesador/testbench/capitulo3_tb.sv:138: CAPITULO 3 FAIL
-       Time: 296000  Scope: capitulo3_tb
-Codigo de salida: 1
+RESUMEN C3: total=82 PASS=82 FAIL=0
+CAPITULO 3 PASS
+/workspace/revision-procesador/testbench/capitulo3_tb.sv:140: $finish called at 296000 (1ps)
+Codigo de salida: 0
 
 --- Compilacion capitulo3_tb (stderr original) ---
 warning: Some design elements have no explicit time unit and/or
@@ -315,9 +315,7 @@ warning: Some design elements have no explicit time unit and/or
        :   -- module mux3to1 declared here: /workspace/revision-procesador/src/mux3to1.sv:43
        :   -- module program_counter declared here: /workspace/revision-procesador/src/program_counter.sv:37
        :   -- module register_file declared here: /workspace/revision-procesador/src/register_file.sv:28
-       :   -- module riscv_single_cycle declared here: /workspace/revision-procesador/src/riscv_single_cycle.sv:38
-/workspace/revision-procesador/src/riscv_single_cycle.sv:92: warning: Port 7 (ResultSrc) of control_unit expects 2 bits, got 1.
-/workspace/revision-procesador/src/riscv_single_cycle.sv:92:        : Padding 1 high bits of the port.
+       :   -- module riscv_single_cycle declared here: /workspace/revision-procesador/src/riscv_single_cycle.sv:40
 /workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 /workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 /workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
@@ -328,3 +326,123 @@ warning: Some design elements have no explicit time unit and/or
 /workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 /workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 /workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+
+--- EDA Playground - integracion final, copia guardada ---
+Enlace: https://www.edaplayground.com/x/jVRY
+Fecha: 01/12/2026 (Costa Rica)
+Base del diseno: 77e9713; modulos de src/ reunidos sin cambios en design.sv.
+Testbench: capitulo3_tb.sv, sin cambios, en testbench.sv.
+Archivos auxiliares: program.hex y capitulo3.hex.
+
+[2026-12-01 13:48:50 UTC] iverilog '-Wall' '-g2012' '-s' 'capitulo3_tb' design.sv testbench.sv  && unbuffer vvp a.out
+warning: Some design elements have no explicit time unit and/or
+       : time precision. This may cause confusing timing results.
+       : Affected design elements are:
+       :   -- module alu declared here: design.sv:38
+       :   -- module branch_comp declared here: design.sv:109
+       :   -- module control_unit declared here: design.sv:186
+       :   -- module data_mem declared here: design.sv:398
+       :   -- module imm_gen declared here: design.sv:471
+       :   -- module instr_mem declared here: design.sv:543
+       :   -- module mux2to1 declared here: design.sv:598
+       :   -- module mux3to1 declared here: design.sv:656
+       :   -- module program_counter declared here: design.sv:716
+       :   -- module register_file declared here: design.sv:763
+       :   -- module riscv_single_cycle declared here: design.sv:829
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+design.sv:488: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+WARNING: design.sv:563: $readmemh(program.hex): Not enough words in the file for the requested range [0:63].
+C3-RESET-INICIAL esperado=00000000 obtenido=00000000 PASS
+C3-INI-1-PC-ANTES esperado=00000000 obtenido=00000000 PASS
+C3-INI-1-PC-DESPUES esperado=00000004 obtenido=00000004 PASS
+C3-INI-2-PC-ANTES esperado=00000004 obtenido=00000004 PASS
+C3-INI-2-PC-DESPUES esperado=00000008 obtenido=00000008 PASS
+C3-INI-NEG-PC-ANTES esperado=00000008 obtenido=00000008 PASS
+C3-INI-NEG-PC-DESPUES esperado=0000000c obtenido=0000000c PASS
+C3-INI-OMISION-PC-ANTES esperado=0000000c obtenido=0000000c PASS
+C3-INI-OMISION-PC-DESPUES esperado=00000010 obtenido=00000010 PASS
+C3-BEQ-T-PC-ANTES esperado=00000010 obtenido=00000010 PASS
+C3-BEQ-T-PC-DESPUES esperado=00000018 obtenido=00000018 PASS
+C3-BEQ-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BEQ-NT-PC-ANTES esperado=00000018 obtenido=00000018 PASS
+C3-BEQ-NT-PC-DESPUES esperado=0000001c obtenido=0000001c PASS
+C3-BEQ-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BNE-T-PC-ANTES esperado=0000001c obtenido=0000001c PASS
+C3-BNE-T-PC-DESPUES esperado=00000024 obtenido=00000024 PASS
+C3-BNE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BNE-NT-PC-ANTES esperado=00000024 obtenido=00000024 PASS
+C3-BNE-NT-PC-DESPUES esperado=00000028 obtenido=00000028 PASS
+C3-BNE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BGE-NEG-PC-ANTES esperado=00000028 obtenido=00000028 PASS
+C3-BGE-NEG-PC-DESPUES esperado=0000002c obtenido=0000002c PASS
+C3-BGE-NEG-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BGE-POS-PC-ANTES esperado=0000002c obtenido=0000002c PASS
+C3-BGE-POS-PC-DESPUES esperado=00000034 obtenido=00000034 PASS
+C3-BGE-POS-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-LW-MIN-PC-ANTES esperado=00000034 obtenido=00000034 PASS
+C3-LW-MIN-PC-DESPUES esperado=00000038 obtenido=00000038 PASS
+C3-MIN esperado=80000000 obtenido=80000000 PASS
+C3-LW-MAX-PC-ANTES esperado=00000038 obtenido=00000038 PASS
+C3-LW-MAX-PC-DESPUES esperado=0000003c obtenido=0000003c PASS
+C3-MAX esperado=7fffffff obtenido=7fffffff PASS
+C3-BGE-MIN-PC-ANTES esperado=0000003c obtenido=0000003c PASS
+C3-BGE-MIN-PC-DESPUES esperado=00000040 obtenido=00000040 PASS
+C3-BGE-MIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BGE-MAX-PC-ANTES esperado=00000040 obtenido=00000040 PASS
+C3-BGE-MAX-PC-DESPUES esperado=00000048 obtenido=00000048 PASS
+C3-BGE-MAX-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-JAL-PC-ANTES esperado=00000048 obtenido=00000048 PASS
+C3-JAL-PC-DESPUES esperado=00000050 obtenido=00000050 PASS
+C3-JAL-RETORNO esperado=0000004c obtenido=0000004c PASS
+C3-BUCLE-INI-PC-ANTES esperado=00000050 obtenido=00000050 PASS
+C3-BUCLE-INI-PC-DESPUES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-DEC1-PC-ANTES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-DEC1-PC-DESPUES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-T-PC-ANTES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-T-PC-DESPUES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BUCLE-DEC2-PC-ANTES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-DEC2-PC-DESPUES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-NT-PC-ANTES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-NT-PC-DESPUES esperado=0000005c obtenido=0000005c PASS
+C3-BUCLE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BUCLE-RESULTADO esperado=00000000 obtenido=00000000 PASS
+C3-X0-ADDI-PC-ANTES esperado=0000005c obtenido=0000005c PASS
+C3-X0-ADDI-PC-DESPUES esperado=00000060 obtenido=00000060 PASS
+C3-X0-ADDI-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-X0-JAL-PC-ANTES esperado=00000060 obtenido=00000060 PASS
+C3-X0-JAL-PC-DESPUES esperado=00000068 obtenido=00000068 PASS
+C3-X0-JAL-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-X0-LECTURA-PC-ANTES esperado=00000068 obtenido=00000068 PASS
+C3-X0-LECTURA-PC-DESPUES esperado=0000006c obtenido=0000006c PASS
+C3-X0 esperado=00000000 obtenido=00000000 PASS
+C3-SW-BUCLE-PC-ANTES esperado=0000006c obtenido=0000006c PASS
+C3-SW-BUCLE-PC-DESPUES esperado=00000070 obtenido=00000070 PASS
+C3-MEM-BUCLE esperado=00000000 obtenido=00000000 PASS
+C3-NO-SOPORTADA-PC-ANTES esperado=00000070 obtenido=00000070 PASS
+C3-NO-SOPORTADA-PC-DESPUES esperado=00000074 obtenido=00000074 PASS
+C3-NO-SOPORTADA-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-SW-ENLACE-PC-ANTES esperado=00000074 obtenido=00000074 PASS
+C3-SW-ENLACE-PC-DESPUES esperado=00000078 obtenido=00000078 PASS
+C3-MEM-ENLACE esperado=0000004c obtenido=0000004c PASS
+C3-MARCADOR-PC-ANTES esperado=00000078 obtenido=00000078 PASS
+C3-MARCADOR-PC-DESPUES esperado=0000007c obtenido=0000007c PASS
+C3-FINALIZACION esperado=00000001 obtenido=00000001 PASS
+C3-OMISIONES esperado=00000000 obtenido=00000000 PASS
+C3-FIN-PC-ANTES esperado=0000007c obtenido=0000007c PASS
+C3-FIN-PC-DESPUES esperado=0000007c obtenido=0000007c PASS
+C3-FIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-RESET-FINAL esperado=00000000 obtenido=00000000 PASS
+C3-RESET-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+RESUMEN C3: total=82 PASS=82 FAIL=0
+CAPITULO 3 PASS
+testbench.sv:140: $finish called at 296000 (1ps)
+Done
