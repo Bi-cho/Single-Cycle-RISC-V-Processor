@@ -1,0 +1,1133 @@
+% ============================================================
+% Informe técnico final - Procesador RISC-V uniciclo
+% EL-3310 Diseño de Sistemas Digitales - Equipo Sámara (Grupo 2)
+% Compilar desde docs/informe/:  pdflatex informe.tex  (dos veces)
+% Los textos en rojo marcados como PENDIENTE los completa el equipo.
+% ============================================================
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{colortbl}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{pdflscape}
+\usepackage{bytefield}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shapes.gates.logic.US, babel}
+\usepackage[hidelinks]{hyperref}
+
+% Colores compartidos con datapath_tikz.tex
+\definecolor{ctlblue}{RGB}{0,82,165}
+\definecolor{blkfill}{RGB}{245,245,245}
+\definecolor{newfill}{RGB}{255,240,214}
+\definecolor{rowgray}{RGB}{238,238,238}
+\definecolor{codebg}{RGB}{248,248,248}
+
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE:} #1\textbf{]}}}
+\newcommand{\sig}[1]{\texttt{#1}}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{black!25},
+  columns=fullflexible, keepspaces=true,
+  numbers=left, numberstyle=\tiny\color{black!50},
+  breaklines=true, showstringspaces=false,
+  commentstyle=\color{black!55}\itshape,
+}
+\lstdefinelanguage{rvasm}{
+  morekeywords={addi,add,sub,and,or,lw,sw,beq,bne,bge,jal},
+  morecomment=[l]{\#}, sensitive=true,
+}
+
+\captionsetup{font=small, labelfont=bf}
+\setlength{\parskip}{0.4em}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\emergencystretch}{3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Procesador RISC-V uniciclo}
+\fancyhead[R]{\small Equipo Sámara · Grupo 2}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+% ============================================================
+% PORTADA
+% ============================================================
+\begin{titlepage}
+\centering
+{\large\bfseries Instituto Tecnológico de Costa Rica\par}
+\vspace{0.4cm}
+{\large Escuela de Ingeniería Electrónica\par}
+\vspace{0.4cm}
+{\large EL-3310 Diseño de Sistemas Digitales\par}
+\vspace{2.5cm}
+{\Large\bfseries Informe técnico final\par}
+\vspace{0.5cm}
+{\LARGE\bfseries Diseño e implementación de un procesador\\[0.2cm] RISC-V uniciclo\par}
+\vspace{0.5cm}
+{\large Capítulo 3 — Nuestro procesador\par}
+\vspace{2.5cm}
+{\large\bfseries Equipo Sámara — Grupo 2\par}
+\vspace{0.5cm}
+\begin{tabular}{ll}
+Ricardo García Aragón & Team Lead \\
+Luis Montoya Madrigal & Hardware Developer 1 \\
+Gabriel Fernández Hidalgo & Hardware Developer 2 \\
+Andrés Rojas Viquez & Verification Engineer \\
+Franco Jesús Plano & Documentation \& Configuration Engineer \\
+\end{tabular}
+\vfill
+{\large Profesor: Ing. Michael González Vega\par}
+\vspace{0.4cm}
+{\large 2 de diciembre de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introducción y objetivos}
+% ============================================================
+
+\subsection{Descripción general}
+
+Este informe documenta el procesador RISC-V de 32 bits uniciclo que diseñó, integró y verificó
+el Equipo Sámara durante los tres capítulos del proyecto final del curso. El procesador ejecuta
+una instrucción completa por ciclo de reloj: en un mismo flanco positivo se actualizan el
+contador de programa (PC), el banco de registros y la memoria de datos.
+
+El trabajo se construyó por etapas:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Capítulo 1 — Los cimientos.} Módulos combinacionales y de almacenamiento básicos:
+        ALU, banco de registros, generador de inmediatos (formatos I y S) y multiplexor 2:1.
+  \item \textbf{Capítulo 2 — El datapath cobra vida.} Program Counter, memorias de instrucciones
+        y de datos, unidad de control e integración en el módulo superior
+        \sig{riscv\_single\_cycle}. El procesador ejecutaba \sig{add}, \sig{sub}, \sig{and},
+        \sig{or}, \sig{addi}, \sig{lw} y \sig{sw}, siempre con $\text{PCNext}=\text{PC}+4$.
+  \item \textbf{Capítulo 3 — Nuestro procesador.} Control de flujo. Se agregaron
+        \sig{beq} y \sig{jal}, comunes a todos los grupos, y \sig{bne} y \sig{bge},
+        asignadas al Grupo 2. Para esto se ampliaron el generador de inmediatos (formatos B y J),
+        la unidad de control, la lógica del siguiente PC y la ruta de escritura en el banco
+        de registros (retorno $\text{PC}+4$).
+\end{itemize}
+
+\subsection{Objetivos}
+
+\paragraph{Objetivo general.} Extender y verificar el procesador RISC-V uniciclo de los capítulos
+anteriores con instrucciones de bifurcación y salto, sin perder las funcionalidades ya implementadas.
+
+\paragraph{Objetivos específicos.}
+\begin{enumerate}[leftmargin=*]
+  \item Conservar el funcionamiento de las siete instrucciones del Capítulo 2.
+  \item Implementar \sig{beq} y \sig{jal}, y las instrucciones asignadas al Grupo 2:
+        \sig{bne} (distinto) y \sig{bge} (mayor o igual con signo).
+  \item Ampliar el generador de inmediatos a los formatos B y J, con el bit menos significativo
+        implícito en cero y extensión de signo a 32 bits.
+  \item Diseñar la lógica de selección del siguiente PC entre $\text{PC}+4$ y
+        $\text{PC}+\text{desplazamiento}$, y la ruta que escribe $\text{PC}+4$ en \sig{rd} para \sig{jal}.
+  \item Actualizar la unidad de control para que reconozca las instrucciones nuevas y no produzca
+        escrituras indebidas con instrucciones no soportadas.
+  \item Verificar el procesador con testbenches automatizados que reporten PASS/FAIL, tanto para
+        las instrucciones nuevas como para la regresión de las anteriores.
+\end{enumerate}
+
+\subsection{Alcance}
+
+El procesador soporta once instrucciones del conjunto base RV32I
+(Sección~\ref{sec:isa}). Como indica el enunciado, quedan fuera del alcance el pipeline, las
+cachés, las interrupciones, las excepciones, la predicción de saltos, \sig{jalr} y los accesos
+desalineados. Las memorias son modelos de simulación de 64 palabras de 32 bits cada una.
+Cualquier instrucción no soportada se ejecuta como si fuera una instrucción nula: no escribe
+registros ni memoria y el PC avanza a $\text{PC}+4$.
+
+% ============================================================
+\section{Arquitectura del procesador}
+\label{sec:arquitectura}
+% ============================================================
+
+\subsection{Visión general}
+
+El procesador usa una arquitectura Harvard: tiene memorias separadas para instrucciones y para
+datos, y por eso puede leer una instrucción y acceder a un dato en el mismo ciclo. Ambas memorias
+tienen lectura combinacional; la memoria de datos escribe de forma síncrona. Ambas se indexan con
+los bits \sig{A[7:2]} de la dirección de byte, es decir, por palabra.
+
+Toda la integración ocurre en \sig{src/riscv\_single\_cycle.sv}. Ese módulo solo tiene los puertos
+\sig{clk} y \sig{reset}; los testbenches observan el estado interno (PC, registros y memoria)
+por jerarquía. La Figura~\ref{fig:datapath} muestra el datapath final. Los nombres de los
+bloques (\sig{u\_pc}, \sig{u\_rf}, etc.) y de las señales son los mismos del código fuente.
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \resizebox{\linewidth}{!}{\input{datapath_tikz}}
+  \caption{Datapath final del procesador RISC-V uniciclo (Equipo Sámara, Grupo 2).
+  Las líneas negras son datos; las azules, señales de control. Los bloques sombreados en naranja
+  son nuevos o se ampliaron en el Capítulo~3. La salida \sig{Zero} de la ALU existe en el módulo,
+  pero no está conectada (n.c.), porque las bifurcaciones se resuelven en \sig{branch\_comp}.}
+  \label{fig:datapath}
+\end{figure}
+\end{landscape}
+
+\subsection{Rutas del datapath}
+
+El enunciado pide identificar cinco rutas en el diagrama. La Tabla~\ref{tab:rutas} las resume
+y los párrafos siguientes las describen.
+
+\begin{table}[H]
+\centering
+\caption{Rutas del datapath agregadas o modificadas en el Capítulo 3.}
+\label{tab:rutas}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.2cm} L >{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+\textbf{Ruta} & \textbf{Descripción} & \textbf{Implementación} \\
+\midrule
+$\text{PC}+4$ & Dirección de la instrucción siguiente en orden secuencial. Va a la entrada 0
+  del MUX del PC y a la entrada \sig{10} del MUX de \sig{Result}. & \sig{assign PCPlus4 = PC + 32'd4;} \\
+$\text{PC}+\text{inmediato}$ & Destino de la bifurcación o del salto, relativo al PC de la instrucción
+  actual. Usa el inmediato B o J que entrega \sig{u\_imm}. & \sig{assign PCTarget = PC + ImmExt;} \\
+Selección del siguiente PC & MUX 2:1 controlado por \sig{PCSrc}; elige entre \sig{PCPlus4} (0) y
+  \sig{PCTarget} (1). & \sig{u\_mux\_pc}; \sig{PCSrc = Jump | (Branch \& BranchCond)} \\
+Lógica de comparación & Compara \sig{SrcA} (rs1) con \sig{WriteData} (rs2) según
+  \sig{funct3} y produce \sig{BranchCond}. & \sig{u\_branch} (\sig{branch\_comp.sv}) \\
+Retorno $\text{PC}+4$ & \sig{jal} escribe $\text{PC}+4$ en \sig{rd}. El MUX de \sig{Result} pasó
+  de 2 a 3 entradas, con \sig{ResultSrc} de 2 bits. & \sig{u\_mux\_result} (\sig{mux3to1.sv}), \sig{ResultSrc=10} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Ruta $\text{PC}+4$.} Un sumador dedicado calcula \sig{PCPlus4} en cada ciclo. Esta
+señal tiene dos destinos: la entrada~0 del MUX del siguiente PC, que es el caso secuencial y el
+de una bifurcación no tomada, y la entrada \sig{10} del MUX de resultado, que es el valor de
+retorno de \sig{jal}.
+
+\paragraph{Ruta $\text{PC}+\text{inmediato}$.} Un segundo sumador calcula
+$\text{PCTarget} = \text{PC} + \text{ImmExt}$. En RISC-V los desplazamientos de las bifurcaciones
+y de \sig{jal} son relativos a la dirección de la instrucción actual, no a $\text{PC}+4$. Por eso
+el sumador toma el \sig{PC} directamente. Se usa un sumador aparte, y no la ALU, porque durante
+una bifurcación la ALU no se necesita para comparar (la comparación la hace \sig{branch\_comp}).
+Con un sumador dedicado, la ruta del destino es la misma para \sig{beq}, \sig{bne}, \sig{bge} y
+\sig{jal}.
+
+\paragraph{Selección del siguiente PC.} El MUX \sig{u\_mux\_pc} entrega \sig{PCNext}, que el
+registro \sig{u\_pc} carga en el siguiente flanco positivo de reloj. La señal de selección es
+\begin{equation}
+  \text{PCSrc} = \text{Jump} \;\lor\; (\text{Branch} \land \text{BranchCond}).
+  \label{eq:pcsrc}
+\end{equation}
+\sig{Jump} vale 1 solo con \sig{jal}, así que el salto es incondicional. \sig{Branch} vale 1 con
+\sig{beq}, \sig{bne} y \sig{bge}; con estas instrucciones el PC cambia solo si además
+\sig{BranchCond}~=~1. El reset síncrono del PC tiene prioridad sobre \sig{PCNext} y lo lleva a
+\sig{0x00000000}.
+
+\paragraph{Lógica de comparación.} El módulo \sig{branch\_comp} recibe los dos operandos leídos
+del banco de registros (\sig{SrcA}=\sig{RD1}=rs1 y \sig{WriteData}=\sig{RD2}=rs2) y el campo
+\sig{funct3} directamente de \sig{Instr[14:12]}. Su salida \sig{BranchCond} indica si la
+condición de la instrucción se cumple. Como \sig{BranchCond} solo afecta al PC cuando
+\sig{Branch}~=~1, el valor que tenga con instrucciones que no son bifurcaciones no importa.
+
+\paragraph{Retorno $\text{PC}+4$ al banco de registros.} En el Capítulo~2, \sig{Result} se elegía
+entre \sig{ALUResult} y \sig{ReadData} con un MUX 2:1 y \sig{ResultSrc} de 1 bit. Para
+\sig{jal} se necesitaba una tercera fuente, por lo que \sig{ResultSrc} pasó a 2 bits y el MUX
+se reemplazó por \sig{mux3to1}. \sig{Result} llega a \sig{WD3}, y el banco de registros escribe
+en \sig{rd} solo si \sig{RegWrite}~=~1 y $\text{rd}\neq 0$. Gracias a esto,
+\sig{jal x0, ...} salta sin modificar \sig{x0}.
+
+\subsection{Flujo de cada tipo de instrucción}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Tipo R} (\sig{add}, \sig{sub}, \sig{and}, \sig{or}): $\text{rd} \leftarrow \text{RD1}\ \text{op}\ \text{RD2}$;
+        \sig{ALUSrc=0}, \sig{ResultSrc=00}, $\text{PC} \leftarrow \text{PC}+4$.
+  \item \textbf{\sig{addi}}: $\text{rd} \leftarrow \text{RD1} + \text{imm}_I$; \sig{ALUSrc=1}, \sig{ImmSrc=00}.
+  \item \textbf{\sig{lw}}: la ALU calcula $\text{RD1}+\text{imm}_I$, la memoria de datos lee
+        esa dirección y \sig{ResultSrc=01} escribe \sig{ReadData} en \sig{rd}.
+  \item \textbf{\sig{sw}}: la ALU calcula $\text{RD1}+\text{imm}_S$; con \sig{MemWrite=1} se guarda
+        \sig{WriteData} (rs2) en el flanco de reloj. No se escribe ningún registro.
+  \item \textbf{Bifurcaciones} (\sig{beq}, \sig{bne}, \sig{bge}): \sig{ImmSrc=10} genera el inmediato B,
+        \sig{u\_branch} evalúa la condición y $\text{PC}\leftarrow \text{BranchCond}\ ?\ \text{PC}+\text{imm}_B : \text{PC}+4$.
+        Con \sig{RegWrite=0} y \sig{MemWrite=0} no hay escrituras.
+  \item \textbf{\sig{jal}}: \sig{ImmSrc=11} genera el inmediato J, $\text{PC}\leftarrow\text{PC}+\text{imm}_J$
+        y $\text{rd}\leftarrow\text{PC}+4$ mediante \sig{ResultSrc=10}.
+\end{itemize}
+
+\subsection{Señales internas del módulo superior}
+
+\begin{table}[H]
+\centering
+\caption{Señales internas de \sig{riscv\_single\_cycle}.}
+\label{tab:senales}
+\small
+\begin{tabularx}{\linewidth}{l c l L}
+\toprule
+\textbf{Señal} & \textbf{Bits} & \textbf{Origen} & \textbf{Destino(s)} \\
+\midrule
+\sig{PC} & 32 & \sig{u\_pc} & \sig{u\_imem.A}, sumador $+4$, sumador \sig{PCTarget} \\
+\sig{PCPlus4} & 32 & sumador $+4$ & \sig{u\_mux\_pc} (0), \sig{u\_mux\_result} (10) \\
+\sig{PCTarget} & 32 & sumador \sig{PC+ImmExt} & \sig{u\_mux\_pc} (1) \\
+\sig{PCNext} & 32 & \sig{u\_mux\_pc} & \sig{u\_pc.PCNext} \\
+\sig{Instr} & 32 & \sig{u\_imem.RD} & \sig{u\_ctrl}, \sig{u\_rf} (A1, A2, A3), \sig{u\_imm}, \sig{u\_branch.funct3} \\
+\sig{SrcA} & 32 & \sig{u\_rf.RD1} & \sig{u\_alu.A}, \sig{u\_branch.A} \\
+\sig{WriteData} & 32 & \sig{u\_rf.RD2} & \sig{u\_mux\_srcb} (0), \sig{u\_dmem.WD}, \sig{u\_branch.B} \\
+\sig{ImmExt} & 32 & \sig{u\_imm} & \sig{u\_mux\_srcb} (1), sumador \sig{PCTarget} \\
+\sig{SrcB} & 32 & \sig{u\_mux\_srcb} & \sig{u\_alu.B} \\
+\sig{ALUResult} & 32 & \sig{u\_alu} & \sig{u\_dmem.A}, \sig{u\_mux\_result} (00) \\
+\sig{Zero} & 1 & \sig{u\_alu} & sin conexión \\
+\sig{ReadData} & 32 & \sig{u\_dmem.RD} & \sig{u\_mux\_result} (01) \\
+\sig{Result} & 32 & \sig{u\_mux\_result} & \sig{u\_rf.WD3} \\
+\sig{BranchCond} & 1 & \sig{u\_branch} & lógica \sig{PCSrc} \\
+\sig{PCSrc} & 1 & \sig{Jump | (Branch \& BranchCond)} & \sig{u\_mux\_pc.Select} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\section{Descripción de los módulos}
+% ============================================================
+
+La Tabla~\ref{tab:modulos} resume los módulos del procesador, el capítulo en que se crearon o
+modificaron y su autor principal, según los encabezados de los archivos SystemVerilog.
+
+\begin{table}[H]
+\centering
+\caption{Módulos del procesador.}
+\label{tab:modulos}
+\small
+\begin{tabularx}{\linewidth}{l l c l L}
+\toprule
+\textbf{Módulo} & \textbf{Archivo} & \textbf{Cap.} & \textbf{Autor} & \textbf{Función} \\
+\midrule
+\sig{alu} & \sig{alu.sv} & 1 & G. Fernández & Suma, resta, AND y OR de 32 bits; bandera \sig{Zero}. \\
+\sig{register\_file} & \sig{register\_file.sv} & 1 & L. Montoya & 32 registros, 2 lecturas combinacionales, 1 escritura síncrona; \sig{x0}=0. \\
+\sig{imm\_gen} & \sig{imm\_gen.sv} & 1, 3 & G. Fernández & Inmediatos I, S (Cap.~1) y B, J (Cap.~3) con extensión de signo. \\
+\sig{mux2to1} & \sig{mux.sv} & 1 & L. Montoya & MUX 2:1 parametrizable; se usa para \sig{SrcB} y \sig{PCNext}. \\
+\sig{program\_counter} & \sig{program\_counter.sv} & 2 & L. Montoya & Registro de 32 bits con reset síncrono activo en alto. \\
+\sig{instr\_mem} & \sig{instr\_mem.sv} & 2 & L. Montoya & 64 palabras, lectura combinacional, carga con \sig{\$readmemh}. \\
+\sig{data\_mem} & \sig{data\_mem.sv} & 2 & L. Montoya & 64 palabras, lectura combinacional, escritura síncrona con \sig{WE}. \\
+\sig{control\_unit} & \sig{control\_unit.sv} & 2, 3 & G. Fernández & Decodificación completa de las 11 instrucciones. \\
+\sig{riscv\_single\_cycle} & \sig{riscv\_single\_cycle.sv} & 2, 3 & R. García & Top: integración del datapath y lógica del siguiente PC. \\
+\sig{branch\_comp} & \sig{branch\_comp.sv} & 3 & L. Montoya & Comparador de bifurcaciones (\sig{beq}, \sig{bne}, \sig{bge}). \\
+\sig{mux3to1} & \sig{mux3to1.sv} & 3 & L. Montoya & MUX 3:1 parametrizable para \sig{Result}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Módulos del Capítulo 1}
+
+\paragraph{ALU (\sig{alu}).} Bloque combinacional con entradas \sig{A}, \sig{B} de 32 bits y
+\sig{ALUControl} de 4 bits. Implementa \sig{ADD=0000}, \sig{SUB=0001}, \sig{AND=0010} y
+\sig{OR=0011}; cualquier otro código produce 0 (el \sig{default} evita latches). La bandera
+\sig{Zero} vale 1 cuando el resultado es cero. En el Capítulo~3 la ALU no cambió.
+
+\paragraph{Banco de registros (\sig{register\_file}).} Treinta y dos registros de 32 bits con dos
+puertos de lectura combinacional (\sig{A1}$\to$\sig{RD1}, \sig{A2}$\to$\sig{RD2}) y un puerto de
+escritura síncrona (\sig{A3}, \sig{WD3}, \sig{RegWrite}). La escritura se bloquea cuando
+$\text{A3}=0$, y las lecturas de la dirección 0 devuelven 0 aunque el arreglo interno no tenga
+reset. Así \sig{x0} es siempre cero, una propiedad que \sig{jal x0} y \sig{addi x0} usan
+en las pruebas.
+
+\paragraph{Generador de inmediatos (\sig{imm\_gen}).} Reordena los bits del inmediato según el
+formato que indica \sig{ImmSrc} y extiende el signo con \sig{Instr[31]} en todos los casos. Las
+ecuaciones implementadas son:
+\begin{align*}
+  \text{I (00)}: &\quad \{\{20\{I_{31}\}\},\ I_{31:20}\} \\
+  \text{S (01)}: &\quad \{\{20\{I_{31}\}\},\ I_{31:25},\ I_{11:7}\} \\
+  \text{B (10)}: &\quad \{\{20\{I_{31}\}\},\ I_{7},\ I_{30:25},\ I_{11:8},\ 0\} \\
+  \text{J (11)}: &\quad \{\{12\{I_{31}\}\},\ I_{19:12},\ I_{20},\ I_{30:21},\ 0\}
+\end{align*}
+En B y J el bit 0 no está en la instrucción, porque los destinos están alineados al menos a
+2~bytes; el generador lo agrega como cero. Así el rango es de $\pm 4$\,KiB para B y $\pm 1$\,MiB
+para J.
+
+\paragraph{Multiplexor 2:1 (\sig{mux2to1}).} \sig{Y = Select ? B : A}, parametrizado por
+\sig{WIDTH}. El top lo usa dos veces: para \sig{SrcB} (\sig{u\_mux\_srcb}) y, desde el
+Capítulo~3, para \sig{PCNext} (\sig{u\_mux\_pc}).
+
+\subsection{Módulos del Capítulo 2}
+
+\paragraph{Program Counter (\sig{program\_counter}).} Registro de 32 bits que carga \sig{PCNext}
+en cada flanco positivo. El reset es síncrono, activo en alto, y lleva el PC a \sig{0x00000000}.
+No se modificó en el Capítulo~3: el cambio de flujo ocurre antes del registro, en la selección de
+\sig{PCNext}.
+
+\paragraph{Memoria de instrucciones (\sig{instr\_mem}).} ROM de 64 palabras (256 bytes). Al iniciar
+la simulación se llena con ceros y luego se carga el archivo \sig{MEM\_FILE} (por defecto
+\sig{program.hex}) con \sig{\$readmemh}. La lectura combinacional usa \sig{mem[A[7:2]]}.
+
+\paragraph{Memoria de datos (\sig{data\_mem}).} RAM de 64 palabras, inicializada en cero, con
+lectura combinacional \sig{RD = mem[A[7:2]]} y escritura síncrona cuando \sig{WE}=1.
+
+\paragraph{Unidad de control (\sig{control\_unit}).} Decodifica \sig{op}, \sig{funct3} y
+\sig{funct7} y genera las señales del datapath. Su descripción completa está en la
+Sección~\ref{sec:control}.
+
+\paragraph{Módulo superior (\sig{riscv\_single\_cycle}).} Instancia y conecta todos los módulos,
+declara las señales de la Tabla~\ref{tab:senales} y contiene los dos sumadores y la ecuación de
+\sig{PCSrc}.
+
+\subsection{Módulos nuevos y ampliados en el Capítulo 3}
+
+\paragraph{Comparador de bifurcaciones (\sig{branch\_comp}).} Módulo combinacional nuevo:
+\begin{lstlisting}[language=Verilog, numbers=none]
+always_comb begin
+    case (funct3)
+        3'b000:  BranchCond = (A == B);                   // beq
+        3'b001:  BranchCond = (A != B);                   // bne
+        3'b101:  BranchCond = ($signed(A) >= $signed(B)); // bge (con signo)
+        default: BranchCond = 1'b0;                       // no soportadas
+    endcase
+end
+\end{lstlisting}
+Los \sig{funct3} que no corresponden al Grupo~2 (\sig{blt}=100, \sig{bltu}=110, \sig{bgeu}=111 y
+los reservados 010 y 011) producen 0. Como la unidad de control además deja \sig{Branch}=0 para
+esos códigos, hay dos niveles de protección. La Sección~\ref{sec:decisiones} justifica el uso de
+\sig{\$signed}.
+
+\paragraph{Multiplexor 3:1 (\sig{mux3to1}).} Módulo nuevo, parametrizable, con selector de
+2~bits: \sig{00}$\to$A (\sig{ALUResult}), \sig{01}$\to$B (\sig{ReadData}), \sig{10}$\to$C
+(\sig{PCPlus4}). El código \sig{11} no se usa y entrega 0 para evitar latches.
+
+\paragraph{Generador de inmediatos y unidad de control ampliados.} \sig{imm\_gen} agregó los casos
+B y J. \sig{control\_unit} agregó los opcodes \sig{1100011} y \sig{1101111}, las salidas
+\sig{Branch} y \sig{Jump}, y amplió \sig{ResultSrc} a 2 bits.
+
+% ============================================================
+\section{Conjunto de instrucciones}
+\label{sec:isa}
+% ============================================================
+
+\subsection{Instrucciones soportadas}
+
+\begin{table}[H]
+\centering
+\caption{Instrucciones soportadas por el procesador.}
+\label{tab:isa}
+\small
+\begin{tabularx}{\linewidth}{l c c c c L c}
+\toprule
+\textbf{Instr.} & \textbf{Formato} & \textbf{opcode} & \textbf{funct3} & \textbf{funct7} & \textbf{Operación} & \textbf{Cap.} \\
+\midrule
+\sig{add}  & R & \sig{0110011} & \sig{000} & \sig{0000000} & $\text{rd} \leftarrow \text{rs1} + \text{rs2}$ & 2 \\
+\sig{sub}  & R & \sig{0110011} & \sig{000} & \sig{0100000} & $\text{rd} \leftarrow \text{rs1} - \text{rs2}$ & 2 \\
+\sig{and}  & R & \sig{0110011} & \sig{111} & \sig{0000000} & $\text{rd} \leftarrow \text{rs1}\ \&\ \text{rs2}$ & 2 \\
+\sig{or}   & R & \sig{0110011} & \sig{110} & \sig{0000000} & $\text{rd} \leftarrow \text{rs1}\ |\ \text{rs2}$ & 2 \\
+\sig{addi} & I & \sig{0010011} & \sig{000} & --- & $\text{rd} \leftarrow \text{rs1} + \text{imm}_I$ & 2 \\
+\sig{lw}   & I & \sig{0000011} & \sig{010} & --- & $\text{rd} \leftarrow \text{Mem}[\text{rs1} + \text{imm}_I]$ & 2 \\
+\sig{sw}   & S & \sig{0100011} & \sig{010} & --- & $\text{Mem}[\text{rs1} + \text{imm}_S] \leftarrow \text{rs2}$ & 2 \\
+\rowcolor{newfill}
+\sig{beq}  & B & \sig{1100011} & \sig{000} & --- & si $\text{rs1} = \text{rs2}$: $\text{PC} \leftarrow \text{PC} + \text{imm}_B$ & 3 \\
+\rowcolor{newfill}
+\sig{bne}  & B & \sig{1100011} & \sig{001} & --- & si $\text{rs1} \neq \text{rs2}$: $\text{PC} \leftarrow \text{PC} + \text{imm}_B$ & 3 \\
+\rowcolor{newfill}
+\sig{bge}  & B & \sig{1100011} & \sig{101} & --- & si $\text{rs1} \geq_s \text{rs2}$: $\text{PC} \leftarrow \text{PC} + \text{imm}_B$ & 3 \\
+\rowcolor{newfill}
+\sig{jal}  & J & \sig{1101111} & --- & --- & $\text{rd} \leftarrow \text{PC}+4$;\ $\text{PC} \leftarrow \text{PC} + \text{imm}_J$ & 3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent $\geq_s$: comparación de enteros de 32 bits con signo (complemento a dos). En las
+bifurcaciones no tomadas, y en todas las instrucciones que no son de control de flujo,
+$\text{PC} \leftarrow \text{PC}+4$.
+
+\subsection{Formatos de codificación}
+
+La Figura~\ref{fig:formatos} muestra los cinco formatos usados. En B y J los bits del inmediato
+están repartidos para que el bit de signo quede siempre en \sig{Instr[31]} y para que la mayoría
+de los bits ocupen las mismas posiciones que en los formatos I y S. Esto simplifica el hardware
+del generador de inmediatos.
+
+\begin{figure}[H]
+\centering
+\small
+\begin{bytefield}[bitwidth=1.05em]{32}
+  \bitheader[endianness=big]{0,6,7,11,12,14,15,19,20,24,25,31} \\
+  \bitbox{7}{funct7} & \bitbox{5}{rs2} & \bitbox{5}{rs1} & \bitbox{3}{funct3} & \bitbox{5}{rd} & \bitbox{7}{opcode} & \bitbox[]{3}{\;R} \\
+  \bitbox{12}{imm[11:0]} & \bitbox{5}{rs1} & \bitbox{3}{funct3} & \bitbox{5}{rd} & \bitbox{7}{opcode} & \bitbox[]{3}{\;I} \\
+  \bitbox{7}{imm[11:5]} & \bitbox{5}{rs2} & \bitbox{5}{rs1} & \bitbox{3}{funct3} & \bitbox{5}{imm[4:0]} & \bitbox{7}{opcode} & \bitbox[]{3}{\;S} \\
+  \bitbox{1}{\tiny 12} & \bitbox{6}{imm[10:5]} & \bitbox{5}{rs2} & \bitbox{5}{rs1} & \bitbox{3}{funct3} & \bitbox{4}{imm[4:1]} & \bitbox{1}{\tiny 11} & \bitbox{7}{opcode} & \bitbox[]{3}{\;B} \\
+  \bitbox{1}{\tiny 20} & \bitbox{10}{imm[10:1]} & \bitbox{1}{\tiny 11} & \bitbox{8}{imm[19:12]} & \bitbox{5}{rd} & \bitbox{7}{opcode} & \bitbox[]{3}{\;J}
+\end{bytefield}
+\caption{Formatos de instrucción R, I, S, B y J del conjunto RV32I usados por el procesador.}
+\label{fig:formatos}
+\end{figure}
+
+\subsection{Codificaciones de \sig{ImmSrc}}
+
+\begin{table}[H]
+\centering
+\caption{Codificación de \sig{ImmSrc} y reconstrucción de cada inmediato.}
+\label{tab:immsrc}
+\small
+\begin{tabularx}{\linewidth}{c c l L}
+\toprule
+\textbf{ImmSrc} & \textbf{Formato} & \textbf{Instrucciones} & \textbf{ImmExt[31:0]} \\
+\midrule
+\sig{00} & I & \sig{addi}, \sig{lw} & \sig{\{\{20\{Instr[31]\}\}, Instr[31:20]\}} \\
+\sig{01} & S & \sig{sw} & \sig{\{\{20\{Instr[31]\}\}, Instr[31:25], Instr[11:7]\}} \\
+\sig{10} & B & \sig{beq}, \sig{bne}, \sig{bge} & \sig{\{\{20\{Instr[31]\}\}, Instr[7], Instr[30:25], Instr[11:8], 1'b0\}} \\
+\sig{11} & J & \sig{jal} & \sig{\{\{12\{Instr[31]\}\}, Instr[19:12], Instr[20], Instr[30:21], 1'b0\}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Ejemplos de codificación}
+
+Las codificaciones de los programas de prueba se obtuvieron con GNU Binutils para RISC-V
+2.35.2 (Sección~\ref{sec:metodologia}) y el equipo las revisó a mano con los formatos anteriores.
+La Tabla~\ref{tab:ejemplos} descompone tres instrucciones del programa integrador.
+
+\begin{table}[H]
+\centering
+\caption{Descomposición de instrucciones B y J del programa \sig{capitulo3.s}.}
+\label{tab:ejemplos}
+\small
+\begin{tabularx}{\linewidth}{l l L c}
+\toprule
+\textbf{PC} & \textbf{Hex} & \textbf{Campos} & \textbf{Inmediato} \\
+\midrule
+16 & \sig{00108463} & \sig{beq x1,x1}: imm[12]=0, imm[10:5]=000000, rs2=1, rs1=1, funct3=000,
+  imm[4:1]=0100, imm[11]=0, opcode=1100011 & $+8\ (\to 24)$ \\
+88 & \sig{fe031ee3} & \sig{bne x6,x0}: imm[12]=1, imm[10:5]=111111, rs2=0, rs1=6, funct3=001,
+  imm[4:1]=1110, imm[11]=1, opcode=1100011 & $-4\ (\to 84)$ \\
+72 & \sig{008002ef} & \sig{jal x5}: imm[20]=0, imm[10:1]=0000000100, imm[11]=0,
+  imm[19:12]=00000000, rd=5, opcode=1101111 & $+8\ (\to 80)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En el segundo ejemplo los bits reunidos forman \sig{1\_1\_111111\_1110\_0} (13 bits), es decir,
+\sig{0x1FFC}. Al extender el signo se obtiene \sig{0xFFFFFFFC}~$=-4$: un salto hacia atrás de
+una instrucción, que es el bucle del programa integrador.
+
+% ============================================================
+\section{Unidad de control}
+\label{sec:control}
+% ============================================================
+
+\subsection{Interfaz y codificaciones}
+
+La unidad de control es completamente combinacional (\sig{always\_comb}). Recibe
+\sig{op = Instr[6:0]}, \sig{funct3 = Instr[14:12]} y \sig{funct7 = Instr[31:25]}, y produce las
+señales de la Tabla~\ref{tab:salidas}.
+
+\begin{table}[H]
+\centering
+\caption{Salidas de la unidad de control.}
+\label{tab:salidas}
+\small
+\begin{tabularx}{\linewidth}{l c L}
+\toprule
+\textbf{Señal} & \textbf{Bits} & \textbf{Significado} \\
+\midrule
+\sig{RegWrite} & 1 & 1: escribe \sig{Result} en \sig{rd} en el flanco de reloj. \\
+\sig{ALUSrc} & 1 & Segundo operando de la ALU: 0 = \sig{RD2}, 1 = \sig{ImmExt}. \\
+\sig{MemWrite} & 1 & 1: escribe \sig{WriteData} en la memoria de datos. \\
+\sig{ResultSrc} & 2 & Valor que se escribe en \sig{rd}: \sig{00} = \sig{ALUResult}, \sig{01} = \sig{ReadData}, \sig{10} = \sig{PCPlus4}. \\
+\sig{ImmSrc} & 2 & Formato del inmediato: \sig{00} = I, \sig{01} = S, \sig{10} = B, \sig{11} = J. \\
+\sig{ALUControl} & 4 & Operación de la ALU: \sig{0000} = ADD, \sig{0001} = SUB, \sig{0010} = AND, \sig{0011} = OR. \\
+\rowcolor{newfill}
+\sig{Branch} & 1 & 1: bifurcación condicional; el PC salta solo si \sig{BranchCond}=1. \\
+\rowcolor{newfill}
+\sig{Jump} & 1 & 1: salto incondicional (\sig{jal}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tabla completa de señales de control}
+
+La Tabla~\ref{tab:control} contiene los valores que produce \sig{control\_unit.sv} para cada
+instrucción. Son los mismos que verifica \sig{control\_unit\_tb.sv} (casos CTRL-01 a CTRL-26).
+Los valores marcados con $^{*}$ son los valores por defecto y no afectan el resultado
+(equivalen a ``no importa''). Por ejemplo, en \sig{sw} no importa \sig{ResultSrc} porque
+\sig{RegWrite}=0, y en las bifurcaciones el resultado de la ALU no se escribe en ningún lado.
+
+\begin{table}[H]
+\centering
+\caption{Tabla de control de los Capítulos 2 y 3.}
+\label{tab:control}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{l c c c c c c c c c c c}
+\toprule
+\textbf{Instr.} & \textbf{op} & \textbf{f3} & \textbf{f7} & \makecell{\textbf{Reg}\\ \textbf{Write}} & \makecell{\textbf{ALU}\\ \textbf{Src}} & \makecell{\textbf{Mem}\\ \textbf{Write}} &
+\makecell{\textbf{Result}\\ \textbf{Src}} & \makecell{\textbf{Imm}\\ \textbf{Src}} & \makecell{\textbf{ALU}\\ \textbf{Control}} & \textbf{Branch} & \textbf{Jump} \\
+\midrule
+\sig{add}  & \sig{0110011} & \sig{000} & \sig{0000000} & 1 & 0 & 0 & \sig{00} & \sig{00}$^{*}$ & \sig{0000} & 0 & 0 \\
+\sig{sub}  & \sig{0110011} & \sig{000} & \sig{0100000} & 1 & 0 & 0 & \sig{00} & \sig{00}$^{*}$ & \sig{0001} & 0 & 0 \\
+\sig{and}  & \sig{0110011} & \sig{111} & \sig{0000000} & 1 & 0 & 0 & \sig{00} & \sig{00}$^{*}$ & \sig{0010} & 0 & 0 \\
+\sig{or}   & \sig{0110011} & \sig{110} & \sig{0000000} & 1 & 0 & 0 & \sig{00} & \sig{00}$^{*}$ & \sig{0011} & 0 & 0 \\
+\sig{addi} & \sig{0010011} & \sig{000} & --- & 1 & 1 & 0 & \sig{00} & \sig{00} & \sig{0000} & 0 & 0 \\
+\sig{lw}   & \sig{0000011} & \sig{010} & --- & 1 & 1 & 0 & \sig{01} & \sig{00} & \sig{0000} & 0 & 0 \\
+\sig{sw}   & \sig{0100011} & \sig{010} & --- & 0 & 1 & 1 & \sig{00}$^{*}$ & \sig{01} & \sig{0000} & 0 & 0 \\
+\rowcolor{newfill}
+\sig{beq}  & \sig{1100011} & \sig{000} & --- & 0 & 0$^{*}$ & 0 & \sig{00}$^{*}$ & \sig{10} & \sig{0000}$^{*}$ & 1 & 0 \\
+\rowcolor{newfill}
+\sig{bne}  & \sig{1100011} & \sig{001} & --- & 0 & 0$^{*}$ & 0 & \sig{00}$^{*}$ & \sig{10} & \sig{0000}$^{*}$ & 1 & 0 \\
+\rowcolor{newfill}
+\sig{bge}  & \sig{1100011} & \sig{101} & --- & 0 & 0$^{*}$ & 0 & \sig{00}$^{*}$ & \sig{10} & \sig{0000}$^{*}$ & 1 & 0 \\
+\rowcolor{newfill}
+\sig{jal}  & \sig{1101111} & --- & --- & 1 & 0$^{*}$ & 0 & \sig{10} & \sig{11} & \sig{0000}$^{*}$ & 0 & 1 \\
+\midrule
+\rowcolor{rowgray}
+otra & \multicolumn{3}{c}{cualquier otra combinación} & 0 & 0 & 0 & \sig{00} & \sig{00} & \sig{0000} & 0 & 0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Condiciones de bifurcación y lógica del siguiente PC}
+
+\begin{table}[H]
+\centering
+\caption{Condiciones evaluadas por \sig{branch\_comp} (A = rs1, B = rs2).}
+\label{tab:cond}
+\small
+\begin{tabularx}{\linewidth}{l c L l}
+\toprule
+\textbf{Instr.} & \textbf{funct3} & \textbf{Condición de salto} & \textbf{Interpretación} \\
+\midrule
+\sig{beq} & \sig{000} & $\text{BranchCond} = (A = B)$ & Igualdad de los 32 bits \\
+\sig{bne} & \sig{001} & $\text{BranchCond} = (A \neq B)$ & Desigualdad de los 32 bits \\
+\sig{bge} & \sig{101} & $\text{BranchCond} = (A \geq B)$ con signo & Complemento a dos \\
+otra & --- & $\text{BranchCond} = 0$ & No soportada \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Selección del siguiente PC según la Ecuación~\eqref{eq:pcsrc}.}
+\label{tab:pcsrc}
+\small
+\begin{tabular}{c c c c l}
+\toprule
+\textbf{Jump} & \textbf{Branch} & \textbf{BranchCond} & \textbf{PCSrc} & \textbf{PCNext} \\
+\midrule
+0 & 0 & X & 0 & $\text{PC}+4$ (instrucción no de control de flujo) \\
+0 & 1 & 0 & 0 & $\text{PC}+4$ (bifurcación no tomada) \\
+0 & 1 & 1 & 1 & $\text{PC}+\text{imm}_B$ (bifurcación tomada) \\
+1 & 0 & X & 1 & $\text{PC}+\text{imm}_J$ (\sig{jal}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decodificación completa}
+
+La unidad de control asigna valores seguros al inicio del bloque (todas las señales de
+escritura y de control de flujo en 0) y solo los cambia cuando \sig{op}, \sig{funct3} y, en tipo
+R, \sig{funct7} coinciden exactamente con una instrucción soportada. Esto da dos propiedades:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Sin latches}: todas las salidas tienen asignación en todos los caminos del
+        \sig{always\_comb}.
+  \item \textbf{Sin escrituras indebidas}: una instrucción no soportada, por ejemplo \sig{xor},
+        \sig{mul}, \sig{lb}, \sig{sb}, \sig{blt}, \sig{bltu}, \sig{bgeu}, \sig{jalr}, un
+        \sig{funct3} reservado o la palabra \sig{0xFFFFFFFF}, deja
+        en 0 las señales \sig{RegWrite}, \sig{MemWrite}, \sig{Branch} y \sig{Jump}. El procesador simplemente
+        avanza a $\text{PC}+4$.
+\end{enumerate}
+
+Hay un detalle importante en \sig{jal}: el formato J no tiene \sig{funct3}, porque los bits
+\sig{Instr[14:12]} forman parte de \sig{imm[19:12]}. Por eso la unidad de control decodifica
+\sig{jal} solo con el opcode. El caso CTRL-20 (\sig{jal x0, -12}, con \sig{111} en esos bits)
+comprueba que un salto con esos bits en 1 se reconoce correctamente. De forma análoga, en
+\sig{addi} no se revisa \sig{funct7}, porque esos bits son parte del inmediato (caso CTRL-09:
+\sig{addi x1, x0, 1024}, cuyos bits 31:25 coinciden con el \sig{funct7} de \sig{sub}).
+
+% ============================================================
+\section{Diseño e integración}
+% ============================================================
+
+\subsection{Decisiones de diseño}
+\label{sec:decisiones}
+
+\paragraph{Comparador dedicado en lugar de la bandera \sig{Zero}.}
+Una opción habitual para \sig{beq} es restar en la ALU y usar \sig{Zero}. El equipo prefirió un
+módulo \sig{branch\_comp} separado por tres razones: (1) \sig{bge} necesita una comparación con
+signo que \sig{Zero} no da, y obtenerla de la ALU habría exigido agregar banderas de signo y de
+desbordamiento; (2) la unidad de control no tiene que asignar una operación de la ALU a las
+bifurcaciones, por lo que su tabla queda más simple; y (3) el módulo puede probarse de forma
+aislada (\sig{branch\_comp\_tb}, 13 casos). La consecuencia es que la salida \sig{Zero} de la ALU
+quedó sin conectar. Se mantuvo en la ALU para no modificar un módulo ya verificado del
+Capítulo~1.
+
+\paragraph{Comparación con signo mediante \sig{\$signed}.}
+\sig{bge} debe interpretar los operandos como enteros con signo en complemento a dos. La
+expresión \sig{\$signed(A) >= \$signed(B)} le indica al simulador o al sintetizador que haga
+una comparación con signo, sin escribir la lógica a mano. Es equivalente a invertir el bit más
+significativo de ambos operandos y compararlos sin signo:
+\[
+  A \geq_s B \iff \{\overline{A_{31}},\,A_{30:0}\} \geq_u \{\overline{B_{31}},\,B_{30:0}\}.
+\]
+Invertir el MSB suma $2^{31}$ a cada operando, lo que lleva el rango
+$[-2^{31},\,2^{31}-1]$ a $[0,\,2^{32}-1]$ sin cambiar el orden. Si los signos son distintos,
+el operando no negativo es mayor; si son iguales, decide la comparación de los 31 bits restantes.
+Esta propiedad es justamente la que verifican los casos límite: $\text{0x7FFFFFFF} \geq_s
+\text{0x80000000}$ es verdadero (salta), pero sin signo sería falso. Si se quitara
+\sig{\$signed}, los casos BCMP-08 a BCMP-11 y C3-BGE-NEG, C3-BGE-POS, C3-BGE-MIN y C3-BGE-MAX
+fallarían.
+
+\paragraph{Sumador dedicado para \sig{PCTarget}.}
+Calcular el destino en un sumador propio deja libre la ALU y hace que el cálculo del destino sea
+igual para bifurcaciones y saltos. Para obtener \sig{PCTarget} basta con que \sig{ImmSrc}
+seleccione el formato correcto (B o J).
+
+\paragraph{\sig{ResultSrc} de 2 bits y MUX 3:1.}
+Para escribir $\text{PC}+4$ se amplió la señal existente en lugar de agregar un segundo MUX en
+cascada. Así hay un solo punto de selección de \sig{Result}, la tabla de control queda
+explícita, y \sig{00} y \sig{01} mantienen el significado que tenían en el Capítulo~2.
+
+\paragraph{Reset solo del PC.}
+Como en el Capítulo~2, el reset síncrono solo inicializa el PC. El banco de registros no tiene
+reset (salvo que \sig{x0} siempre lee cero) y las memorias se inicializan en simulación con
+\sig{initial}. Por eso los programas de prueba cargan con instrucciones todos los registros que
+leen, antes de usarlos.
+
+\paragraph{Memorias de 64 palabras.}
+Las memorias se indexan con \sig{A[7:2]} e ignoran los bits superiores de la dirección.
+El espacio de 256~bytes alcanza para los programas de prueba (el integrador ocupa 32 palabras).
+Como no se pide manejar accesos desalineados, los bits \sig{A[1:0]} no se revisan.
+
+\subsection{Modificaciones respecto al Capítulo 2}
+
+\begin{table}[H]
+\centering
+\caption{Archivos creados o modificados en el Capítulo 3.}
+\label{tab:cambios}
+\small
+\begin{tabularx}{\linewidth}{l l L}
+\toprule
+\textbf{Archivo} & \textbf{Responsable} & \textbf{Cambio} \\
+\midrule
+\sig{src/imm\_gen.sv} & G. Fernández & Formatos B (\sig{10}) y J (\sig{11}). \\
+\sig{src/control\_unit.sv} & G. Fernández & Opcodes de bifurcación y \sig{jal}; salidas \sig{Branch} y \sig{Jump}; \sig{ResultSrc} de 2 bits. \\
+\sig{src/branch\_comp.sv} & L. Montoya & Nuevo: comparador \sig{beq}/\sig{bne}/\sig{bge}. \\
+\sig{src/mux3to1.sv} & L. Montoya & Nuevo: MUX 3:1 para \sig{Result}. \\
+\sig{src/riscv\_single\_cycle.sv} & R. García & \sig{PCTarget}, \sig{PCSrc}, MUX del PC, \sig{branch\_comp}, \sig{mux3to1}. \\
+\sig{testbench/imm\_gen\_tb.sv} & G. Fernández & Casos IMM-05 a IMM-14 (B y J). \\
+\sig{testbench/control\_unit\_tb.sv} & G. Fernández & Casos CTRL-16 a CTRL-26. \\
+\sig{testbench/branch\_comp\_tb.sv} & F. Jesús & Nuevo: 13 casos. \\
+\sig{testbench/mux3to1\_tb.sv} & F. Jesús & Nuevo: 8 casos. \\
+\sig{testbench/capitulo3\_tb.sv} & A. Rojas & Nuevo: integración del Capítulo 3 (82 comprobaciones). \\
+\sig{programs/capitulo3.s}, \sig{.hex} & A. Rojas & Nuevo: programa integrador de 32 instrucciones. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los módulos \sig{alu}, \sig{register\_file}, \sig{mux2to1}, \sig{program\_counter},
+\sig{instr\_mem} y \sig{data\_mem} no se modificaron. El testbench de integración del
+Capítulo~2 (\sig{riscv\_single\_cycle\_tb.sv}) y su programa tampoco cambiaron, y se usan como
+prueba de regresión.
+
+\subsection{Dificultades encontradas}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Reconstrucción de los inmediatos B y J.} El orden de los campos en estos formatos
+        no es intuitivo: en B, \sig{imm[11]} está en \sig{Instr[7]}; en J, \sig{imm[11]} está en
+        \sig{Instr[20]} y \sig{imm[19:12]} queda en su posición natural. Un error de una
+        posición solo aparece con desplazamientos grandes, que un programa pequeño no usa.
+        Por eso se agregaron casos con un único bit activo (IMM-07, IMM-12, IMM-13), con todos
+        los bits intermedios en 1 (IMM-08) y con el valor mínimo $-4096$ (IMM-09).
+  \item \textbf{Ancho de \sig{ResultSrc}.} Al pasar \sig{ResultSrc} de 1 a 2 bits en la unidad de
+        control antes de actualizar el top, Icarus Verilog reportó una advertencia de ancho de
+        puerto en la integración. La advertencia desapareció cuando el top declaró
+        \sig{ResultSrc} de 2 bits y conectó el \sig{mux3to1}. Esto muestra que una interfaz
+        entre módulos debe cambiarse en todos los archivos a la vez.
+  \item \textbf{\sig{jal} no tiene \sig{funct3}.} Al principio era natural revisar \sig{funct3} con
+        todos los opcodes, pero en \sig{jal} esos bits pertenecen al inmediato. Si se revisaran,
+        algunos saltos válidos se tratarían como no soportados (caso CTRL-20).
+  \item \textbf{Precarga de la memoria de instrucciones.} \sig{instr\_mem} carga
+        \sig{program.hex} al iniciar la simulación, y \sig{\$readmemh} advierte que el archivo
+        tiene menos de 64 palabras. Para ejecutar otro programa sin modificar el módulo,
+        \sig{capitulo3\_tb} limpia la memoria y carga \sig{capitulo3.hex} mientras el reset está
+        activo.
+  \item \textbf{Integración en cadena.} A diferencia de los capítulos anteriores, en este el
+        trabajo avanzó en cadena: un integrante tenía que terminar su parte para que el
+        siguiente pudiera empezar. Por ejemplo, el top no podía conectar \sig{PCSrc} ni el
+        \sig{mux3to1} hasta que la unidad de control tuviera las salidas \sig{Branch} y
+        \sig{Jump} y el nuevo ancho de \sig{ResultSrc}, y el programa integrador solo se podía
+        ejecutar con el datapath completo. Además, los módulos dependen mucho unos de otros:
+        un cambio en la interfaz o en las codificaciones de uno obliga a actualizar los demás.
+        Por eso, más que una complicación, lo más importante fue desarrollar bien la unidad de
+        control, porque de ella dependen todas las rutas nuevas. También fueron clave los
+        testbenches exhaustivos de cada módulo (por ejemplo, los 26 casos de
+        \sig{control\_unit\_tb}): gracias a ellos, cada integrante podía confiar en la parte
+        anterior y el resto del procesador funcionó al integrarlo.
+\end{enumerate}
+
+% ============================================================
+\section{Verificación funcional}
+% ============================================================
+
+\subsection{Metodología}
+\label{sec:metodologia}
+
+La verificación se hizo en tres niveles:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Pruebas unitarias}: un testbench por módulo, con estímulos dirigidos y
+        comparación exacta (\sig{===}) contra el valor esperado.
+  \item \textbf{Integración nueva}: \sig{capitulo3\_tb} ejecuta el programa integrador en el
+        procesador completo y comprueba, en cada ciclo, el PC antes y después del flanco, los
+        resultados en registros y memoria y la ausencia de escrituras indebidas.
+  \item \textbf{Regresión}: se vuelven a ejecutar los testbenches de los Capítulos~1 y~2, sin
+        modificarlos, para confirmar que las siete instrucciones anteriores siguen funcionando.
+\end{enumerate}
+
+\paragraph{Herramientas.} Icarus Verilog 12.0 con \sig{-Wall -g2012}, en ejecución local y en
+EDA Playground; GNU Binutils para RISC-V 2.35.2 (\sig{as}, \sig{ld}, \sig{objdump},
+\sig{objcopy}) para obtener las codificaciones; y Ripes 2.2.6 (RV32I uniciclo) para comparar
+los resultados del programa del Capítulo~2. No se desarrolló un ensamblador propio.
+
+\paragraph{Criterio PASS/FAIL.} Cada comprobación imprime el valor esperado, el obtenido y
+PASS o FAIL. \sig{capitulo3\_tb} además imprime un resumen (\sig{total}, \sig{PASS}, \sig{FAIL})
+y termina con \sig{\$fatal} si hay algún fallo o si se alcanza el límite de 100 ciclos
+(1000~ns). Así el resultado no depende de revisar formas de onda.
+
+\paragraph{Cómo se comprueba que no hay escrituras.} Antes de cada flanco en que no debe haber
+escrituras (bifurcaciones, \sig{jal x0}, \sig{addi x0}, la instrucción no soportada y el reset),
+el TB guarda una copia de los registros \sig{x1}--\sig{x31} y de las 64 palabras de memoria.
+Después del flanco compara todo y reporta un solo PASS o FAIL.
+
+\subsection{Testbenches}
+
+\begin{table}[H]
+\centering
+\caption{Testbenches del proyecto y resultados.}
+\label{tab:tbs}
+\small
+\begin{tabularx}{\linewidth}{l l c L c}
+\toprule
+\textbf{Testbench} & \textbf{DUT} & \textbf{Casos} & \textbf{Contenido} & \textbf{Resultado} \\
+\midrule
+\sig{alu\_tb} & \sig{alu} & 4 & ADD, SUB (negativo), AND (Zero=1), OR & 4/4 PASS \\
+\sig{register\_file\_tb} & \sig{register\_file} & 3 & Escritura, lectura doble, \sig{x0} & 3/3 PASS \\
+\sig{mux\_tb} & \sig{mux2to1} & 2 & Select 0 y 1 & 2/2 PASS \\
+\sig{imm\_gen\_tb} & \sig{imm\_gen} & 14 & I/S (regresión); B y J positivos, negativos y por campo & 14/14 PASS \\
+\sig{control\_unit\_tb} & \sig{control\_unit} & 26 & 11 instrucciones (14 casos) y 12 no soportadas & 26/26 PASS \\
+\sig{branch\_comp\_tb} & \sig{branch\_comp} & 13 & \sig{beq}, \sig{bne}, \sig{bge} con signo y límites; \sig{funct3} no soportado & 13/13 PASS \\
+\sig{mux3to1\_tb} & \sig{mux3to1} & 8 & Selección 00, 01, 10 y 11 & 8/8 PASS \\
+\sig{riscv\_single\_cycle\_tb} & procesador & 9 & Regresión del Capítulo 2 (INT-01 a INT-09) & 9/9 PASS \\
+\sig{capitulo3\_tb} & procesador & 82 & Integración del Capítulo 3 (30 pasos de la matriz) & 82/82 PASS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Programa integrador}
+
+El programa \sig{programs/capitulo3.s} (Anexo~\ref{anx:programa}) tiene 32 palabras y combina
+\sig{addi}, \sig{lw} y \sig{sw} del Capítulo~2 con \sig{beq}, \sig{bne}, \sig{bge} y \sig{jal}.
+Su estructura es:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Preparación} (PC 0--12): \sig{x1}=1, \sig{x2}=2, \sig{x3}=$-1$ y \sig{x4}=0.
+        \sig{x4} es un contador de omisiones: cada instrucción que debe saltarse le suma una
+        potencia de dos distinta (1, 2, 4, 8, 16, 32). Si \sig{x4} termina en 0, se omitieron
+        todas, y si no, su valor indica cuál se ejecutó por error.
+  \item \textbf{beq y bne} (PC 16--36): casos tomados y no tomados.
+  \item \textbf{bge con valores de distinto signo} (PC 40--44): $-1 \geq 1$ (no tomada) y
+        $1 \geq -1$ (tomada).
+  \item \textbf{bge con valores límite} (PC 52--64): carga \sig{0x80000000} (mínimo) y
+        \sig{0x7FFFFFFF} (máximo) desde memoria. $\text{MIN} \geq \text{MAX}$ no se toma y
+        $\text{MAX} \geq \text{MIN}$ sí.
+  \item \textbf{jal} (PC 72): salta a 80, escribe \sig{x5}=76 y omite la instrucción en 76.
+  \item \textbf{Bucle finito con desplazamiento negativo} (PC 80--88): \sig{x6} baja de 2 a 0 con
+        \sig{bne x6, x0, -4}; la bifurcación se toma una vez y después no.
+  \item \textbf{x0 e instrucción no soportada} (PC 92--112): \sig{addi x0, x0, 123},
+        \sig{jal x0, +8}, lectura de \sig{x0} y la palabra \sig{0xFFFFFFFF}.
+  \item \textbf{Finalización} (PC 116--124): guarda \sig{x5} en memoria, escribe el marcador
+        \sig{x11}=1 y queda en \sig{jal x0, 0}. El TB comprueba un ciclo de ese bucle y termina.
+\end{enumerate}
+
+El estado final esperado es \sig{x4}=0, \sig{x5}=\sig{0x4C}, \sig{x6}=0,
+\sig{x8}=\sig{0x80000000}, \sig{x9}=\sig{0x7FFFFFFF}, \sig{x10}=0, \sig{x11}=1,
+\sig{DMEM[56]}=0 y \sig{DMEM[57]}=\sig{0x4C}, con el PC en 124.
+
+\subsection{Cobertura de los requisitos de verificación}
+
+\begin{table}[H]
+\centering
+\caption{Requisitos mínimos de verificación del enunciado y pruebas que los cubren.}
+\label{tab:cobertura}
+\small
+\begin{tabularx}{\linewidth}{L >{\raggedright\arraybackslash}p{7.2cm}}
+\toprule
+\textbf{Requisito} & \textbf{Pruebas} \\
+\midrule
+\sig{beq} tomada y no tomada & C3-BEQ-T, C3-BEQ-NT; BCMP-01, BCMP-02 \\
+\sig{bne} tomada y no tomada & C3-BNE-T, C3-BNE-NT, C3-BUCLE-T, C3-BUCLE-NT; BCMP-03, BCMP-04 \\
+\sig{bge} tomada y no tomada & C3-BGE-POS, C3-BGE-NEG, C3-BGE-MAX, C3-BGE-MIN; BCMP-05 a BCMP-11 \\
+\sig{jal}: PC destino, $\text{rd}=\text{PC}+4$, omisión de instrucción & C3-JAL, C3-JAL-RETORNO, C3-OMISIONES, C3-MEM-ENLACE \\
+Desplazamiento negativo (bucle finito) & C3-BUCLE-T ($-4$); IMM-06, IMM-09, IMM-11 \\
+Desplazamientos positivos & C3-BEQ-T, C3-BNE-T, C3-BGE-POS, C3-BGE-MAX, C3-JAL, C3-X0-JAL \\
+Valores de distinto signo y límite & C3-BGE-NEG/POS ($\pm1$), C3-BGE-MIN/MAX; BCMP-07 a BCMP-11 \\
+Regresión de las 7 instrucciones del Cap. 2 & INT-01 a INT-09; ALU, RF, MUX, IMM-01..04, CTRL-01..15 \\
+\sig{x0} permanece en cero & C3-X0-ADDI, C3-X0-JAL, C3-X0; RF-03 \\
+Reset & C3-RESET-INICIAL, C3-RESET-FINAL, INT-01 \\
+Ausencia de escrituras no deseadas & 15 comprobaciones \sig{-SIN-ESCRITURAS}, C3-NO-SOPORTADA, CTRL-10..15, CTRL-21..26 \\
+Límite de ciclos y finalización verificable & \sig{\$fatal} a los 100 ciclos; marcador C3-FINALIZACION y C3-FIN \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Resultados}
+
+Todos los testbenches obtuvieron PASS (Tabla~\ref{tab:tbs}). La integración del Capítulo~3
+terminó con \textbf{82 comprobaciones: 82 PASS y 0 FAIL}, en 296~ns, antes del límite de 100
+ciclos. La ejecución se realizó en EDA Playground (\url{https://www.edaplayground.com/x/jVRY})
+el 01/12/2026, con Icarus Verilog 12.0 y \sig{-Wall -g2012 -s capitulo3\_tb}, y se obtuvo el
+mismo resultado. El final de la salida de simulación es:
+
+\begin{lstlisting}[numbers=none]
+C3-BUCLE-T-PC-ANTES esperado=00000058 obtenido=00000058 PASS
+C3-BUCLE-T-PC-DESPUES esperado=00000054 obtenido=00000054 PASS
+C3-BUCLE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+...
+C3-FINALIZACION esperado=00000001 obtenido=00000001 PASS
+C3-OMISIONES esperado=00000000 obtenido=00000000 PASS
+C3-FIN-PC-ANTES esperado=0000007c obtenido=0000007c PASS
+C3-FIN-PC-DESPUES esperado=0000007c obtenido=0000007c PASS
+C3-RESET-FINAL esperado=00000000 obtenido=00000000 PASS
+C3-RESET-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+RESUMEN C3: total=82 PASS=82 FAIL=0
+CAPITULO 3 PASS
+\end{lstlisting}
+
+La salida completa de todas las simulaciones está en \sig{docs/resultados\_capitulo3.txt}, y la
+matriz de pruebas completa está en el Anexo~\ref{anx:matriz}.
+
+
+% ============================================================
+\section{Organización del equipo}
+% ============================================================
+
+Se mantuvieron los roles definidos en el Capítulo~2. La Tabla~\ref{tab:roles} resume la
+responsabilidad principal de cada integrante en el Capítulo~3, según los encabezados y el
+historial de modificaciones de los archivos.
+
+\begin{table}[H]
+\centering
+\caption{Roles y aportes en el Capítulo 3.}
+\label{tab:roles}
+\small
+\begin{tabularx}{\linewidth}{l l L}
+\toprule
+\textbf{Integrante} & \textbf{Rol} & \textbf{Aporte principal en el Capítulo 3} \\
+\midrule
+Ricardo García Aragón & Team Lead & Integración del top: \sig{PCTarget}, \sig{PCSrc}, MUX del PC y conexión de los módulos nuevos. \\
+Luis Montoya Madrigal & Hardware Developer 1 & \sig{branch\_comp} y \sig{mux3to1}. \\
+Gabriel Fernández Hidalgo & Hardware Developer 2 & \sig{imm\_gen} (B, J), \sig{control\_unit} y sus testbenches. \\
+Andrés Rojas Viquez & Verification Engineer & Programa integrador, \sig{capitulo3\_tb}, matriz y regresión. \\
+Franco Jesús Plano & Documentation \& Config. & \sig{branch\_comp\_tb}, \sig{mux3to1\_tb}, README y documentación. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+% ============================================================
+\section{Conclusiones}
+% ============================================================
+
+\subsection{Principales aprendizajes}
+
+\begin{itemize}[leftmargin=*]
+  \item Agregar control de flujo a un procesador uniciclo requiere pocos cambios si el datapath
+        está bien separado: dos sumadores, un comparador, un MUX más ancho y dos señales de
+        control. Ninguno de los módulos de memoria, de la ALU ni del banco de registros tuvo
+        que cambiar.
+  \item Los formatos B y J de RISC-V reparten los bits del inmediato para simplificar el
+        hardware (el signo siempre está en \sig{Instr[31]}), pero eso los hace más difíciles de
+        reconstruir a mano. Solo los casos de prueba con un único bit activo detectan errores
+        de posición.
+  \item La comparación con signo no es igual a la comparación sin signo de los mismos bits. Los
+        valores límite \sig{0x80000000} y \sig{0x7FFFFFFF} son los que mejor muestran la
+        diferencia.
+  \item Una decodificación completa con valores por defecto seguros evita latches y garantiza
+        que las instrucciones no soportadas no escriban registros ni memoria.
+  \item Un testbench que revisa el PC en cada ciclo y la ausencia de escrituras detecta más
+        errores que uno que solo revisa el estado final: una instrucción omitida o un salto a la
+        dirección equivocada puede dejar el mismo resultado final por casualidad.
+\end{itemize}
+
+\subsection{Limitaciones del diseño}
+
+\begin{itemize}[leftmargin=*]
+  \item Solo se soportan once instrucciones de RV32I. No hay \sig{jalr}, por lo que no se pueden
+        hacer retornos de subrutina ni manejar una pila.
+  \item Las memorias tienen 64 palabras y no revisan los bits superiores de la dirección: las
+        direcciones mayores a 255 se repiten sobre el mismo espacio.
+  \item No se detectan accesos desalineados, instrucciones ilegales ni desbordamientos.
+  \item Como es un diseño uniciclo, el período de reloj lo fija la ruta más larga
+        (\sig{lw}: memoria de instrucciones, banco de registros, ALU, memoria de datos y MUX de
+        resultado), aunque la mayoría de las instrucciones necesitaría menos tiempo.
+  \item La salida \sig{Zero} de la ALU no se usa.
+  \item El caso de \sig{bge} con operandos iguales, el límite de ``$\geq$'', solo se verifica a
+        nivel unitario (BCMP-07), no en el programa integrador.
+\end{itemize}
+
+\subsection{Posibles mejoras}
+
+\begin{itemize}[leftmargin=*]
+  \item Agregar \sig{blt}, \sig{bltu} y \sig{bgeu}. Bastaría con agregar tres casos a
+        \sig{branch\_comp} y aceptar esos \sig{funct3} en la unidad de control; el resto del
+        datapath ya sirve.
+  \item Implementar \sig{jalr} con un MUX que elija entre \sig{PC} y \sig{SrcA} como base del
+        destino, y forzar el bit~0 a cero.
+  \item Agregar al programa integrador un \sig{bge} con operandos iguales y un \sig{jal} con
+        desplazamiento negativo.
+  \item Segmentar el procesador (pipeline de cinco etapas), con unidad de riesgos y
+        adelantamiento de datos, para reducir el período de reloj.
+\end{itemize}
+
+% ============================================================
+\begin{thebibliography}{9}
+% ============================================================
+\bibitem{harris} S.~L. Harris y D.~Harris, \emph{Digital Design and Computer Architecture:
+  RISC-V Edition}. Morgan Kaufmann, 2021.
+\bibitem{riscvspec} A.~Waterman y K.~Asanović (eds.), \emph{The RISC-V Instruction Set Manual,
+  Volume I: Unprivileged ISA}, versión 20191213. RISC-V International, 2019.
+\bibitem{patterson} D.~A. Patterson y J.~L. Hennessy, \emph{Computer Organization and Design
+  RISC-V Edition: The Hardware Software Interface}, 2.ª ed. Morgan Kaufmann, 2020.
+\bibitem{enunciado} M.~González Vega, \emph{Proyecto Final, Capítulo 3 — Nuestro procesador},
+  EL-3310 Diseño de Sistemas Digitales, Instituto Tecnológico de Costa Rica, 2026.
+\bibitem{icarus} S.~Williams, \emph{Icarus Verilog}, versión 12.0. \url{https://steveicarus.github.io/iverilog/}
+\bibitem{ripes} M.~B. Petersen, \emph{Ripes: A Visual Computer Architecture Simulator},
+  versión 2.2.6. \url{https://github.com/mortbopet/Ripes}
+\end{thebibliography}
+
+% ============================================================
+\appendix
+\newpage
+\section{Matriz de pruebas}
+\label{anx:matriz}
+% ============================================================
+
+Las filas de la Tabla~\ref{tab:matriz} son pruebas nuevas del Capítulo~3, ejecutadas con
+\sig{capitulo3\_tb} y \sig{programs/capitulo3.hex}. Los PC están en hexadecimal; ``sin escr.''
+significa que \sig{x1}--\sig{x31} y las 64 palabras de memoria no cambiaron en ese flanco.
+La Tabla~\ref{tab:regresion} resume las pruebas unitarias y de regresión.
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.0cm}
+  >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{1.9cm}
+  >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.2cm}
+  >{\raggedright\arraybackslash}p{2.2cm} c}
+\caption{Matriz de pruebas de integración del Capítulo 3 (pruebas nuevas).}\label{tab:matriz}\\
+\toprule
+\textbf{ID} & \textbf{Instrucción} & \textbf{Cond. inicial} & \textbf{Cond. de salto} & \textbf{PC esp.} & \textbf{Esperado} & \textbf{Obtenido} & \textbf{Estado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Instrucción} & \textbf{Cond. inicial} & \textbf{Cond. de salto} & \textbf{PC esp.} & \textbf{Esperado} & \textbf{Obtenido} & \textbf{Estado} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+C3-RESET-INICIAL & Reset & reset=1; IMEM en 0 & --- & $\to$00 & PC=0 & PC=0 & PASS \\
+C3-INI-1 & \sig{addi x1,x0,1} & x0=0 & --- & 00$\to$04 & preparación & 00$\to$04 & PASS \\
+C3-INI-2 & \sig{addi x2,x0,2} & x0=0 & --- & 04$\to$08 & preparación & 04$\to$08 & PASS \\
+C3-INI-NEG & \sig{addi x3,x0,-1} & x0=0 & --- & 08$\to$0c & preparación & 08$\to$0c & PASS \\
+C3-INI-OMISION & \sig{addi x4,x0,0} & x0=0 & --- & 0c$\to$10 & preparación & 0c$\to$10 & PASS \\
+C3-BEQ-T & \sig{beq x1,x1,+8} & x1=1 & iguales: tomada & 10$\to$18 & sin escr. & 10$\to$18; sin escr. & PASS \\
+C3-BEQ-NT & \sig{beq x1,x2,+12} & x1=1, x2=2 & distintos: no tomada & 18$\to$1c & sin escr. & 18$\to$1c; sin escr. & PASS \\
+C3-BNE-T & \sig{bne x1,x2,+8} & x1=1, x2=2 & distintos: tomada & 1c$\to$24 & sin escr. & 1c$\to$24; sin escr. & PASS \\
+C3-BNE-NT & \sig{bne x1,x1,+16} & x1=1 & iguales: no tomada & 24$\to$28 & sin escr. & 24$\to$28; sin escr. & PASS \\
+C3-BGE-NEG & \sig{bge x3,x1,+12} & x3=$-1$, x1=1 & $-1\geq1$: no tomada & 28$\to$2c & sin escr. & 28$\to$2c; sin escr. & PASS \\
+C3-BGE-POS & \sig{bge x1,x3,+8} & x1=1, x3=$-1$ & $1\geq-1$: tomada & 2c$\to$34 & sin escr. & 2c$\to$34; sin escr. & PASS \\
+C3-LW-MIN & \sig{lw x8,240(x0)} & Mem[240]= 80000000 & --- & 34$\to$38 & x8=80000000 & x8=80000000 & PASS \\
+C3-LW-MAX & \sig{lw x9,244(x0)} & Mem[244]= 7fffffff & --- & 38$\to$3c & x9=7fffffff & x9=7fffffff & PASS \\
+C3-BGE-MIN & \sig{bge x8,x9,+12} & x8=MIN, x9=MAX & MIN$\geq$MAX: no tomada & 3c$\to$40 & sin escr. & 3c$\to$40; sin escr. & PASS \\
+C3-BGE-MAX & \sig{bge x9,x8,+8} & x9=MAX, x8=MIN & MAX$\geq$MIN: tomada & 40$\to$48 & sin escr. & 40$\to$48; sin escr. & PASS \\
+C3-JAL & \sig{jal x5,+8} & PC=72 & incondicional & 48$\to$50 & x5=4c; omite 76 & 48$\to$50; x5=4c & PASS \\
+C3-BUCLE-INI & \sig{addi x6,x0,2} & x0=0 & --- & 50$\to$54 & x6=2 & 50$\to$54 & PASS \\
+C3-BUCLE-DEC1 & \sig{addi x6,x6,-1} & x6=2 & --- & 54$\to$58 & x6=1 & 54$\to$58 & PASS \\
+C3-BUCLE-T & \sig{bne x6,x0,-4} & x6=1 & distintos: tomada (atrás) & 58$\to$54 & sin escr. & 58$\to$54; sin escr. & PASS \\
+C3-BUCLE-DEC2 & \sig{addi x6,x6,-1} & x6=1 & --- & 54$\to$58 & x6=0 & 54$\to$58 & PASS \\
+C3-BUCLE-NT & \sig{bne x6,x0,-4} & x6=0 & iguales: no tomada & 58$\to$5c & x6=0; sin escr. & 58$\to$5c; x6=0; sin escr. & PASS \\
+C3-X0-ADDI & \sig{addi x0,x0,123} & x0=0 & --- & 5c$\to$60 & sin escr. & 5c$\to$60; sin escr. & PASS \\
+C3-X0-JAL & \sig{jal x0,+8} & x0=0 & incondicional & 60$\to$68 & sin escr.; omite 100 & 60$\to$68; sin escr. & PASS \\
+C3-X0-LECTURA & \sig{addi x10,x0,0} & escrituras previas a x0 & --- & 68$\to$6c & x10=0 & x10=0 & PASS \\
+C3-SW-BUCLE & \sig{sw x6,224(x0)} & x6=0 & --- & 6c$\to$70 & DMEM[56]=0 & DMEM[56]=0 & PASS \\
+C3-NO-SOPORTADA & \sig{0xffffffff} & estado previo & secuencial & 70$\to$74 & sin escr. & 70$\to$74; sin escr. & PASS \\
+C3-SW-ENLACE & \sig{sw x5,228(x0)} & x5=76 & --- & 74$\to$78 & DMEM[57]=4c & DMEM[57]=4c & PASS \\
+C3-MARCADOR & \sig{addi x11,x0,1} & programa completo & --- & 78$\to$7c & x11=1; x4=0 & x11=1; x4=0 & PASS \\
+C3-FIN & \sig{jal x0,0} & x11=1, PC=124 & incondicional & 7c$\to$7c & sin escr. & 7c$\to$7c; sin escr. & PASS \\
+C3-RESET-FINAL & Reset & PC$\neq$0, reset=1 & --- & $\to$00 & PC=0; sin escr. & PC=0; sin escr. & PASS \\
+\end{longtable}
+}
+
+\begin{table}[H]
+\centering
+\caption{Pruebas unitarias y de regresión.}
+\label{tab:regresion}
+\footnotesize
+\begin{tabularx}{\linewidth}{l l l L c}
+\toprule
+\textbf{Tipo} & \textbf{IDs} & \textbf{Testbench} & \textbf{Condición / esperado} & \textbf{Estado} \\
+\midrule
+Regresión & ALU-01..04 & \sig{alu\_tb} & ADD, SUB negativo, AND con Zero=1, OR & 4/4 PASS \\
+Regresión & RF-01..03 & \sig{register\_file\_tb} & Escritura, doble lectura, \sig{x0}=0 & 3/3 PASS \\
+Regresión & MUX-01..02 & \sig{mux\_tb} & Select 0 y 1 & 2/2 PASS \\
+Regr. y nueva & IMM-01..14 & \sig{imm\_gen\_tb} & I/S anteriores; B/J positivos, negativos, por campo, mínimo & 14/14 PASS \\
+Regr. y nueva & CTRL-01..26 & \sig{control\_unit\_tb} & 7 anteriores, \sig{beq}/\sig{bne}/\sig{bge}/\sig{jal}, no soportadas & 26/26 PASS \\
+Nueva & BCMP-01..13 & \sig{branch\_comp\_tb} & Igualdad, desigualdad, \sig{bge} con signo, MIN/MAX, \sig{funct3} no soportado & 13/13 PASS \\
+Nueva & MUX3-01..08 & \sig{mux3to1\_tb} & 00/01/10 eligen A/B/C; 11 da 0 & 8/8 PASS \\
+Regresión & INT-01..09 & \sig{riscv\_single\_cycle\_tb} & Reset, PC 0..32; x1=12, x2=$-5$, x3=7, x4=17, x5=8, x6=$-1$, x7=8, DMEM[56]=8 & 9/9 PASS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\section{Programa integrador}
+\label{anx:programa}
+% ============================================================
+
+\lstinputlisting[language=rvasm, caption={\sig{programs/capitulo3.s}}]{../../programs/capitulo3.s}
+
+\noindent Codificación (\sig{programs/capitulo3.hex}, una palabra por línea, PC 0 a 124):
+
+\begin{center}
+\ttfamily\footnotesize
+\begin{tabular}{llllllll}
+00100093 & 00200113 & fff00193 & 00000213 & 00108463 & 00120213 & 00208663 & 00209463 \\
+00220213 & 00109863 & 0011d663 & 0030d463 & 00420213 & 0f002403 & 0f402483 & 00945663 \\
+0084d463 & 00820213 & 008002ef & 01020213 & 00200313 & fff30313 & fe031ee3 & 07b00013 \\
+0080006f & 02020213 & 00000513 & 0e602023 & ffffffff & 0e502223 & 00100593 & 0000006f \\
+\end{tabular}
+\end{center}
+
+% ============================================================
+\section{Reproducción de las simulaciones}
+% ============================================================
+
+\paragraph{EDA Playground.} Abrir \url{https://www.edaplayground.com/x/jVRY}, iniciar sesión y
+pulsar \emph{Run}. \sig{design.sv} reúne sin cambios los módulos de \sig{src/};
+\sig{testbench.sv} contiene \sig{capitulo3\_tb.sv}; \sig{program.hex} y \sig{capitulo3.hex} se
+incluyen como archivos auxiliares. Opciones: Icarus Verilog 12.0, \sig{-Wall -g2012 -s capitulo3\_tb}.
+
+\end{document}

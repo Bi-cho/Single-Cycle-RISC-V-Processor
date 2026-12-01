@@ -1,0 +1,15 @@
+% Diagrama del datapath como documento independiente (PDF de una página).
+% Compilar con: pdflatex datapath.tex
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shapes.gates.logic.US}
+\definecolor{ctlblue}{RGB}{0,82,165}
+\definecolor{blkfill}{RGB}{245,245,245}
+\definecolor{newfill}{RGB}{255,240,214}
+\begin{document}
+\input{datapath_tikz}
+\end{document}

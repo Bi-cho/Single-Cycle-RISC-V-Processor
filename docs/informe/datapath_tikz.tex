@@ -1,0 +1,254 @@
+% ============================================================
+% Datapath del procesador RISC-V uniciclo - Equipo Sámara (Grupo 2)
+% Dibujado a partir de src/riscv_single_cycle.sv: cada bloque, puerto
+% y nombre de señal corresponde a una instancia o net real del top.
+% Requiere: tikz con las librerías arrows.meta, shapes.gates.logic.US
+% Negro = datos, azul = control, punto = unión de cables.
+% ============================================================
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    >={Stealth[length=1.6mm,width=1.2mm]},
+    dat/.style={draw=black, line width=0.6pt},
+    ctl/.style={draw=ctlblue, line width=0.6pt},
+    blk/.style={draw=black, line width=0.9pt, fill=blkfill},
+    newblk/.style={draw=black, line width=0.9pt, fill=newfill},
+    lbl/.style={font=\sffamily\tiny, inner sep=1pt},
+    clbl/.style={font=\sffamily\tiny, inner sep=1pt, text=ctlblue},
+    title/.style={font=\sffamily\footnotesize\bfseries, align=center},
+    inst/.style={font=\ttfamily\tiny, text=black!60, align=center},
+    dot/.style={circle, fill=black, inner sep=0pt, minimum size=3.2pt},
+    cdot/.style={circle, fill=ctlblue, inner sep=0pt, minimum size=3.2pt},
+]
+
+% ------------------------------------------------------------
+% MUX del siguiente PC (u_mux_pc)
+% ------------------------------------------------------------
+\draw[newblk] (0,4.8) -- (0.6,5.2) -- (0.6,6.8) -- (0,7.2) -- cycle;
+\node[lbl] at (0.15,5.4) {0};
+\node[lbl] at (0.15,6.6) {1};
+\node[inst, anchor=north] at (0.3,4.75) {u\_mux\_pc};
+
+% ------------------------------------------------------------
+% Program Counter (u_pc)
+% ------------------------------------------------------------
+\draw[blk] (1.4,5.2) rectangle (2.6,6.8);
+\node[title] at (2.0,6.25) {PC};
+\node[inst] at (2.0,5.75) {u\_pc};
+\draw[black] (1.85,5.2) -- (2.0,5.4) -- (2.15,5.2);
+\node[lbl, anchor=north] at (2.0,5.2) {clk};
+\draw[ctl,->] (2.0,7.7) node[clbl, above] {reset} -- (2.0,6.8);
+\draw[dat,->] (0.6,6.0) -- node[lbl, above] {PCNext} (1.4,6.0);
+
+% ------------------------------------------------------------
+% Memoria de instrucciones (u_imem)
+% ------------------------------------------------------------
+\draw[blk] (3.8,4.6) rectangle (6.2,7.4);
+\node[title] at (5.0,6.8) {Instruction\\Memory};
+\node[inst] at (5.0,6.1) {u\_imem};
+\node[lbl, anchor=west] at (3.85,6.0) {A};
+\node[lbl, anchor=east] at (6.15,4.9) {RD};
+\draw[dat,->] (2.6,6.0) -- node[lbl, above, pos=0.35] {PC} (3.8,6.0);
+\node[dot] at (3.2,6.0) {};
+
+% ------------------------------------------------------------
+% Sumador PC + 4
+% ------------------------------------------------------------
+\draw[newblk] (4.3,2.5) rectangle (5.3,4.1);
+\node[title] at (4.8,3.3) {+};
+\draw[dat] (3.2,6.0) -- (3.2,1.7);
+\node[dot] at (3.2,3.7) {};
+\draw[dat,->] (3.2,3.7) -- (4.3,3.7);
+\draw[dat,->] (3.75,2.9) node[lbl, left] {4} -- (4.3,2.9);
+\draw[dat] (5.3,3.3) -- (5.8,3.3) -- (5.8,1.0);
+\node[lbl, anchor=south west] at (5.3,3.3) {PCPlus4};
+\node[dot] at (5.8,1.0) {};
+% PCPlus4 -> MUX PC (entrada 0)
+\draw[dat,->] (5.8,1.0) -- (-0.5,1.0) -- (-0.5,5.4) -- (0,5.4);
+% PCPlus4 -> MUX Result (entrada 10)
+\draw[dat,->] (5.8,1.0) -- (22.6,1.0) -- (22.6,4.6) -- (23.0,4.6);
+\node[lbl, anchor=south] at (19.0,1.0) {PCPlus4 (retorno de jal)};
+
+% ------------------------------------------------------------
+% Bus de instrucción
+% ------------------------------------------------------------
+\draw[dat] (6.2,4.9) -- (7.0,4.9);
+\node[dot] at (7.0,4.9) {};
+\node[lbl, anchor=south] at (6.6,4.9) {Instr};
+\draw[dat, line width=1.2pt] (7.0,2.5) -- (7.0,12.8);
+\foreach \y in {12.8,12.0,11.2,7.1,6.3,5.5} \node[dot] at (7.0,\y) {};
+\node[dot] at (7.0,2.5) {};
+% A la unidad de control
+\draw[dat,->] (7.0,12.8) -- node[lbl, above] {[6:0]} (8.0,12.8);
+\draw[dat,->] (7.0,12.0) -- node[lbl, above] {[14:12]} (8.0,12.0);
+\draw[dat,->] (7.0,11.2) -- node[lbl, above] {[31:25]} (8.0,11.2);
+% Al banco de registros
+\draw[dat,->] (7.0,7.1) -- node[lbl, above, pos=0.4] {[19:15]} (9.0,7.1);
+\draw[dat,->] (7.0,6.3) -- node[lbl, above, pos=0.4] {[24:20]} (9.0,6.3);
+\draw[dat,->] (7.0,5.5) -- node[lbl, above, pos=0.4] {[11:7]} (9.0,5.5);
+% Al generador de inmediatos
+\draw[dat,->] (7.0,2.5) -- node[lbl, above, pos=0.4] {[31:0]} (9.0,2.5);
+
+% ------------------------------------------------------------
+% Unidad de control (u_ctrl)
+% ------------------------------------------------------------
+\draw[blk] (8.0,10.4) rectangle (11.0,13.6);
+\node[title] at (9.25,12.3) {Control\\Unit};
+\node[inst] at (9.25,11.6) {u\_ctrl};
+\node[lbl, anchor=west] at (8.05,12.8) {op};
+\node[lbl, anchor=west] at (8.05,11.2) {funct7};
+\node[lbl, anchor=north west] at (8.05,12.0) {funct3};
+% Salidas
+\foreach \y/\n in {13.3/Jump, 12.9/Branch, 12.5/ResultSrc, 12.1/MemWrite,
+                   11.7/ALUControl, 11.3/ALUSrc, 10.9/ImmSrc, 10.5/RegWrite}
+    \node[clbl, anchor=east] at (10.95,\y) {\n};
+
+% ------------------------------------------------------------
+% Banco de registros (u_rf)
+% ------------------------------------------------------------
+\draw[blk] (9.0,4.4) rectangle (11.6,7.6);
+\node[title] at (10.3,6.6) {Register\\File};
+\node[inst] at (10.3,5.9) {u\_rf};
+\node[lbl, anchor=west] at (9.05,7.1) {A1};
+\node[lbl, anchor=west] at (9.05,6.3) {A2};
+\node[lbl, anchor=west] at (9.05,5.5) {A3};
+\node[lbl, anchor=west] at (9.05,4.8) {WD3};
+\node[lbl, anchor=east] at (11.55,7.1) {RD1};
+\node[lbl, anchor=east] at (11.55,5.5) {RD2};
+\draw[black] (10.15,4.4) -- (10.3,4.6) -- (10.45,4.4);
+\node[lbl, anchor=north] at (10.3,4.4) {clk};
+% RegWrite
+\draw[ctl,->] (11.0,10.5) -- (11.3,10.5) -- (11.3,7.6);
+
+% ------------------------------------------------------------
+% Generador de inmediatos (u_imm)
+% ------------------------------------------------------------
+\draw[newblk] (9.0,1.8) rectangle (11.6,3.2);
+\node[title] at (10.1,2.65) {Imm Gen};
+\node[inst] at (10.1,2.15) {u\_imm};
+% ImmSrc
+\draw[ctl,->] (11.0,10.9) -- (11.9,10.9) -- (11.9,3.5) -- (11.0,3.5) -- (11.0,3.2);
+\draw[dat] (11.6,2.5) -- node[lbl, above] {ImmExt} (13.0,2.5);
+\node[dot] at (13.0,2.5) {};
+\draw[dat,->] (13.0,2.5) -- (13.0,4.6) -- (13.4,4.6);
+
+% ------------------------------------------------------------
+% SrcA y WriteData
+% ------------------------------------------------------------
+\draw[dat,->] (11.6,7.1) -- node[lbl, above, pos=0.86] {SrcA} (15.2,7.1);
+\node[dot] at (12.2,7.1) {};
+\draw[dat] (11.6,5.5) -- (13.4,5.5);
+\node[dot] at (12.6,5.5) {};
+% SrcA y WriteData hacia el comparador
+\draw[dat,->] (12.2,7.1) -- (12.2,9.6) -- (16.4,9.6);
+\node[lbl, anchor=south] at (14.8,9.6) {SrcA (rs1)};
+\draw[dat,->] (12.6,5.5) -- (12.6,9.0) -- (16.4,9.0);
+\node[lbl, anchor=south] at (14.8,9.0) {WriteData (rs2)};
+% WriteData hacia la memoria de datos
+\draw[dat,->] (12.6,5.5) -- (12.6,3.8) -- (17.5,3.8) -- (17.5,4.8) -- (18.0,4.8);
+\node[lbl, anchor=south] at (15.6,3.8) {WriteData};
+
+% ------------------------------------------------------------
+% MUX SrcB (u_mux_srcb)
+% ------------------------------------------------------------
+\draw[blk] (13.4,4.2) -- (14.0,4.6) -- (14.0,6.0) -- (13.4,6.4) -- cycle;
+\node[lbl] at (13.55,5.5) {0};
+\node[lbl] at (13.55,4.6) {1};
+\node[inst, anchor=north] at (13.7,4.15) {u\_mux\_srcb};
+\draw[ctl,->] (11.0,11.3) -- (13.7,11.3) -- (13.7,6.2);
+\draw[dat,->] (14.0,5.3) -- node[lbl, above] {SrcB} (14.6,5.3) -- (14.6,5.2) -- (15.2,5.2);
+
+% ------------------------------------------------------------
+% ALU (u_alu)
+% ------------------------------------------------------------
+\draw[blk] (15.2,4.5) -- (16.6,5.3) -- (16.6,6.9) -- (15.2,7.7) -- (15.2,6.4)
+          -- (15.5,6.1) -- (15.2,5.8) -- cycle;
+\node[title] at (16.05,6.1) {ALU};
+\node[inst] at (16.0,5.55) {u\_alu};
+\draw[ctl,->] (11.0,11.7) -- (15.9,11.7) -- (15.9,7.3);
+\draw[draw=black!45, line width=0.5pt] (16.6,5.5) -- (16.95,5.5)
+    node[font=\sffamily\tiny, text=black!50, anchor=north west, inner sep=1pt, align=left] {Zero\\(n.c.)};
+\draw[dat,->] (16.6,6.1) -- (18.0,6.1);
+\node[lbl, anchor=south] at (20.0,8.0) {ALUResult};
+\node[dot] at (17.3,6.1) {};
+\draw[dat,->] (17.3,6.1) -- (17.3,8.0) -- (22.4,8.0) -- (22.4,6.9) -- (23.0,6.9);
+
+% ------------------------------------------------------------
+% Comparador de bifurcaciones (u_branch) - nuevo Cap. 3
+% ------------------------------------------------------------
+\draw[newblk] (16.4,8.6) rectangle (18.4,10.0);
+\node[title] at (17.4,9.55) {Branch Comp};
+\node[inst] at (17.4,9.05) {u\_branch};
+\node[lbl, anchor=east] at (16.35,9.75) {A};
+\node[lbl, anchor=east] at (16.35,8.85) {B};
+\draw[dat,->] (17.4,10.6) node[lbl, above] {Instr[14:12] (funct3)} -- (17.4,10.0);
+\draw[ctl] (18.4,9.3) -- (19.4,9.3);
+\node[clbl, anchor=north, align=center] at (18.8,9.22) {Branch\\Cond};
+
+% ------------------------------------------------------------
+% Lógica PCSrc = Jump | (Branch & BranchCond)
+% ------------------------------------------------------------
+\node[and gate US, draw=ctlblue, line width=0.8pt, logic gate inputs=nn,
+      minimum height=0.75cm, minimum width=0.9cm, fill=newfill] (andg) at (20.5,9.4) {};
+\node[or gate US, draw=ctlblue, line width=0.8pt, logic gate inputs=nn,
+      minimum height=0.75cm, minimum width=0.9cm, fill=newfill] (org) at (22.4,10.2) {};
+\draw[ctl,->] (19.4,9.3) |- (andg.input 2);
+\draw[ctl,->] (11.0,12.9) -- (19.8,12.9) |- (andg.input 1);
+\draw[ctl,->] (andg.output) -- (21.4,9.4) |- (org.input 2);
+\draw[ctl,->] (11.0,13.3) -- (21.75,13.3) |- (org.input 1);
+\draw[ctl] (org.output) -- (23.0,10.2) -- (23.0,14.2) -- (0.3,14.2);
+\draw[ctl,->] (0.3,14.2) -- (0.3,7.0);
+\node[clbl, anchor=south] at (12.0,14.2) {PCSrc = Jump $|$ (Branch \& BranchCond)};
+
+% ------------------------------------------------------------
+% Memoria de datos (u_dmem)
+% ------------------------------------------------------------
+\draw[blk] (18.0,4.2) rectangle (20.4,7.4);
+\node[title] at (19.2,6.75) {Data\\Memory};
+\node[inst] at (19.2,6.05) {u\_dmem};
+\node[lbl, anchor=west] at (18.05,6.1) {A};
+\node[lbl, anchor=west] at (18.05,4.8) {WD};
+\node[lbl, anchor=east] at (20.35,5.4) {RD};
+\node[clbl, anchor=north] at (19.2,7.35) {WE};
+\draw[black] (19.05,4.2) -- (19.2,4.4) -- (19.35,4.2);
+\node[lbl, anchor=north] at (19.2,4.2) {clk};
+\draw[ctl,->] (11.0,12.1) -- (19.2,12.1) -- (19.2,7.4);
+\draw[dat,->] (20.4,5.4) -- (20.9,5.4) -- (20.9,5.9) -- (23.0,5.9);
+\node[lbl, anchor=south] at (21.6,5.9) {ReadData};
+
+% ------------------------------------------------------------
+% MUX Result 3:1 (u_mux_result) - nuevo Cap. 3
+% ------------------------------------------------------------
+\draw[newblk] (23.0,3.9) -- (23.8,4.4) -- (23.8,7.1) -- (23.0,7.6) -- cycle;
+\node[lbl] at (23.22,6.9) {00};
+\node[lbl] at (23.22,5.9) {01};
+\node[lbl] at (23.22,4.6) {10};
+\node[inst, anchor=north] at (23.4,3.85) {u\_mux\_result};
+\draw[ctl,->] (11.0,12.5) -- (23.4,12.5) -- (23.4,7.35);
+\draw[dat] (23.8,5.75) -- (24.4,5.75) -- (24.4,0.4) -- (8.4,0.4) -- (8.4,4.8);
+\draw[dat,->] (8.4,4.8) -- (9.0,4.8);
+\node[lbl, anchor=south] at (24.2,5.75) {Result};
+\node[lbl, anchor=south] at (16.0,0.4) {Result (escritura en rd)};
+
+% ------------------------------------------------------------
+% Sumador PC + ImmExt (PCTarget)
+% ------------------------------------------------------------
+\draw[newblk] (14.3,1.3) rectangle (15.3,2.9);
+\node[title] at (14.8,2.1) {+};
+\draw[dat,->] (13.0,2.5) -- (14.3,2.5);
+\draw[dat,->] (3.2,1.7) -- node[lbl, above, pos=0.12] {PC} (14.3,1.7);
+\draw[dat] (15.3,2.1) -- (15.8,2.1) -- (15.8,-0.2) -- (-1.0,-0.2) -- (-1.0,6.6);
+\draw[dat,->] (-1.0,6.6) -- (0,6.6);
+\node[lbl, anchor=south west] at (15.3,2.1) {PCTarget};
+\node[lbl, anchor=south] at (7.5,-0.2) {PCTarget = PC + ImmExt};
+
+% ------------------------------------------------------------
+% Leyenda
+% ------------------------------------------------------------
+\begin{scope}[shift={(-1.0,15.4)}]
+    \draw[dat] (0,0) -- (0.6,0); \node[lbl, anchor=west] at (0.65,0) {datos};
+    \draw[ctl] (1.7,0) -- (2.3,0); \node[clbl, anchor=west] at (2.35,0) {control};
+    \node[dot] at (3.6,0) {}; \node[lbl, anchor=west] at (3.7,0) {unión};
+    \draw[blk] (4.6,-0.15) rectangle (4.9,0.15); \node[lbl, anchor=west] at (4.95,0) {bloque de Cap. 1--2};
+    \draw[newblk] (7.4,-0.15) rectangle (7.7,0.15); \node[lbl, anchor=west] at (7.75,0) {bloque nuevo o ampliado en Cap. 3};
+\end{scope}
+\end{tikzpicture}
