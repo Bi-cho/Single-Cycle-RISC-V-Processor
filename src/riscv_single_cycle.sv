@@ -7,9 +7,10 @@
 //
 // Descripción:
 // Integra todos los módulos del datapath (PC, memorias, RF, ALU,
-// imm_gen, muxes y control) para ejecutar una instrucción por ciclo.
-// Soporta add, sub, and, or, addi, lw y sw.
-// PCNext siempre es PC+4 (sin saltos en Cap. 2).
+// imm_gen, muxes, control y branch_comp) para ejecutar una instrucción
+// por ciclo. Soporta add, sub, and, or, addi, lw, sw (Cap. 2) y
+// beq, bne, bge, jal (Cap. 3). El PC elige entre PC+4 y PC+ImmExt
+// según PCSrc. jal escribe PC+4 en rd mediante ResultSrc=10.
 //
 // Autor / Líder:
 // Nombre: Ricardo García Aragón
@@ -21,6 +22,7 @@
 // ------------------------------------------------------------
 // 13/11/2026  | Ricardo García Aragón      | Primera versión (integración, declaracion de señales y conexiones)
 // 15/11/2026  | Ricardo García Aragón      | Segunda versión (corrección de errores y revisión de nombres de señales y archivos)
+// 30/11/2026  | Ricardo García Aragón      | Tercera versión: PCTarget, PCSrc, branch_comp, ResultSrc 2 bits y mux3to1
 //
 // ============================================================
 
@@ -45,6 +47,7 @@ module riscv_single_cycle (
     // ========================================================
     logic [31:0] PC;
     logic [31:0] PCPlus4;
+    logic [31:0] PCTarget;
     logic [31:0] PCNext;
     logic [31:0] Instr;
     logic [31:0] SrcA;
@@ -60,15 +63,22 @@ module riscv_single_cycle (
     logic        RegWrite;
     logic        ALUSrc;
     logic        MemWrite;
-    logic        ResultSrc;
+    logic [1:0]  ResultSrc;
     logic [1:0]  ImmSrc;
     logic [3:0]  ALUControl;
+    logic        Branch;
+    logic        Jump;
+
+    // Señales de bifurcación / salto
+    logic        BranchCond;
+    logic        PCSrc;
 
     // ========================================================
-    // SUMADOR PC + 4 (en el TOP para que sea visible en el TB)
+    // SUMADORES Y LÓGICA DE SIGUIENTE PC
     // ========================================================
-    assign PCPlus4 = PC + 32'd4;
-    assign PCNext  = PCPlus4;   // sin saltos en Cap. 2
+    assign PCPlus4  = PC + 32'd4;
+    assign PCTarget = PC + ImmExt;
+    assign PCSrc    = Jump | (Branch & BranchCond);
 
     // =========================================================================
     // INSTANCIAS (nombres y conexiones fijas del diagrama general del programa)
@@ -98,7 +108,9 @@ module riscv_single_cycle (
         .MemWrite   (MemWrite),
         .ResultSrc  (ResultSrc),
         .ImmSrc     (ImmSrc),
-        .ALUControl (ALUControl)
+        .ALUControl (ALUControl),
+        .Branch     (Branch),
+        .Jump       (Jump)
     );
 
     // Banco de registros
@@ -137,6 +149,22 @@ module riscv_single_cycle (
         .Zero       (Zero)
     );
 
+    // Comparador de bifurcaciones
+    branch_comp u_branch (
+        .A          (SrcA),
+        .B          (WriteData),
+        .funct3     (Instr[14:12]),
+        .BranchCond (BranchCond)
+    );
+
+    // MUX del siguiente PC: 0 = PC+4, 1 = PCTarget
+    mux2to1 u_mux_pc (
+        .A      (PCPlus4),
+        .B      (PCTarget),
+        .Select (PCSrc),
+        .Y      (PCNext)
+    );
+
     // Memoria de datos
     data_mem u_dmem (
         .clk (clk),
@@ -146,10 +174,11 @@ module riscv_single_cycle (
         .RD  (ReadData)
     );
 
-    // MUX Result (ALUResult o ReadData)
-    mux2to1 u_mux_result (
+    // MUX Result de 3 entradas: 00=ALUResult, 01=ReadData, 10=PCPlus4
+    mux3to1 u_mux_result (
         .A      (ALUResult),
         .B      (ReadData),
+        .C      (PCPlus4),
         .Select (ResultSrc),
         .Y      (Result)
     );
