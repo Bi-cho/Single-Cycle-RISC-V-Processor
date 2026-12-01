@@ -93,21 +93,3 @@ Simulación oficial: EDA Playground con Icarus Verilog 12 (`-Wall -g2012`).
 Se revisaron los campos de los formatos R, I y S para obtener el código hexadecimal de cada instrucción. Luego se ejecutaron el programa en ensamblador y su versión binaria en Ripes 2.2.6, con el procesador uniciclo RV32I sin extensiones. En ambos casos se obtuvieron los mismos valores en los registros y la memoria.
 
 ## Enlaces de EDA Playground
-
-| Módulo | Enlace |
-|---|---|
-| ALU | [Abrir](https://edaplayground.com/x/N9xm) |
-| Register File | [Abrir](https://edaplayground.com/x/YxXV) |
-| Immediate Generator | [Abrir](https://edaplayground.com/x/wYfw) |
-| MUX | [Abrir](https://edaplayground.com/x/i8md) |
-| Control Unit | [Abrir](https://edaplayground.com/x/TUw6) |
-| **Integración (top)** | [Abrir](https://edaplayground.com/x/wYH8) |
-
-## Cómo ejecutar la simulación en EDA Playground
-
-1. Se seleccionan SystemVerilog e Icarus Verilog 12, con las opciones `-Wall -g2012`.
-2. Se agregan al diseño todos los archivos de `src/`, incluido `riscv_single_cycle.sv`.
-3. Se agrega `testbench/riscv_single_cycle_tb.sv` como archivo de pruebas.
-4. Se crea un archivo llamado `program.hex` en la raíz del Playground y se copia el contenido de `programs/program.hex`.
-5. Se pulsa Run. La simulación comprueba el reset, el avance del PC y los resultados de las siete instrucciones, mediante los casos INT-01 a INT-09.
-
