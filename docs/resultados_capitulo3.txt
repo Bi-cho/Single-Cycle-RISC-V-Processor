@@ -1,0 +1,330 @@
+Verificacion del Capitulo 3 - Grupo 2 (Samara)
+Responsable: Andres Rojas Viquez
+Fecha local: 30/11/2026 (Costa Rica)
+Base de src/: 00bb14c1eea9d846eabf05ab2cdbfc6e38e31577
+Simulador: Icarus Verilog 12.0; opciones: -Wall -g2012; top seleccionado con -s.
+Ejecucion local; estos resultados no corresponden a EDA Playground.
+Los resultados historicos no se sustituyen por resultados supuestos.
+
+
+--- alu_tb ---
+ALU-01 esperado=Result=00000008; Zero=0 obtenido=Result=00000008; Zero=0
+ALU-01 PASS
+ALU-02 esperado=Result=fffffffe; Zero=0 obtenido=Result=fffffffe; Zero=0
+ALU-02 PASS
+ALU-03 esperado=Result=00000000; Zero=1 obtenido=Result=00000000; Zero=1
+ALU-03 PASS
+ALU-04 esperado=Result=00000007; Zero=0 obtenido=Result=00000007; Zero=0
+ALU-04 PASS
+/workspace/revision-procesador/testbench/alu_tb.sv:64: $finish called at 40000 (1ps)
+Codigo de salida: 0
+
+--- register_file_tb ---
+RF-01 esperado=RD1=00000019 obtenido=RD1=00000019
+RF-01 PASS
+RF-02 esperado=RD1=00000019; RD2=00000032 obtenido=RD1=00000019; RD2=00000032
+RF-02 PASS
+RF-03 esperado=RD1=00000000; RD2=00000000 obtenido=RD1=00000000; RD2=00000000
+RF-03 PASS
+/workspace/revision-procesador/testbench/register_file_tb.sv:71: $finish called at 36000 (1ps)
+Codigo de salida: 0
+
+--- mux_tb ---
+MUX-01 esperado=Y=12345678 obtenido=Y=12345678
+MUX-01 PASS
+MUX-02 esperado=Y=abcdef00 obtenido=Y=abcdef00
+MUX-02 PASS
+/workspace/revision-procesador/testbench/mux_tb.sv:52: $finish called at 20000 (1ps)
+Codigo de salida: 0
+
+--- imm_gen_tb ---
+IMM-01 esperado=ImmExt=00000005 obtenido=ImmExt=00000005
+IMM-01 PASS
+IMM-02 esperado=ImmExt=ffffffff obtenido=ImmExt=ffffffff
+IMM-02 PASS
+IMM-03 esperado=ImmExt=00000025 obtenido=ImmExt=00000025
+IMM-03 PASS
+IMM-04 esperado=ImmExt=fffffff0 obtenido=ImmExt=fffffff0
+IMM-04 PASS
+IMM-05 esperado=ImmExt=00000008 obtenido=ImmExt=00000008
+IMM-05 PASS
+IMM-06 esperado=ImmExt=fffffff8 obtenido=ImmExt=fffffff8
+IMM-06 PASS
+IMM-07 esperado=ImmExt=00000800 obtenido=ImmExt=00000800
+IMM-07 PASS
+IMM-08 esperado=ImmExt=000007fe obtenido=ImmExt=000007fe
+IMM-08 PASS
+IMM-09 esperado=ImmExt=fffff000 obtenido=ImmExt=fffff000
+IMM-09 PASS
+IMM-10 esperado=ImmExt=00000008 obtenido=ImmExt=00000008
+IMM-10 PASS
+IMM-11 esperado=ImmExt=fffffff4 obtenido=ImmExt=fffffff4
+IMM-11 PASS
+IMM-12 esperado=ImmExt=00000800 obtenido=ImmExt=00000800
+IMM-12 PASS
+IMM-13 esperado=ImmExt=00001000 obtenido=ImmExt=00001000
+IMM-13 PASS
+IMM-14 esperado=ImmExt=00000000 obtenido=ImmExt=00000000
+IMM-14 PASS
+/workspace/revision-procesador/testbench/imm_gen_tb.sv:145: $finish called at 140000 (1ps)
+Codigo de salida: 0
+
+--- control_unit_tb ---
+CTRL-01 esperado=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-01 obtenido=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-01 PASS
+CTRL-02 esperado=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0001 Branch=0 Jump=0
+CTRL-02 obtenido=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0001 Branch=0 Jump=0
+CTRL-02 PASS
+CTRL-03 esperado=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0010 Branch=0 Jump=0
+CTRL-03 obtenido=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0010 Branch=0 Jump=0
+CTRL-03 PASS
+CTRL-04 esperado=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0011 Branch=0 Jump=0
+CTRL-04 obtenido=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0011 Branch=0 Jump=0
+CTRL-04 PASS
+CTRL-05 esperado=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-05 obtenido=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-05 PASS
+CTRL-06 esperado=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=01 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-06 obtenido=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=01 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-06 PASS
+CTRL-07 esperado=RegWrite=0 ALUSrc=1 MemWrite=1 ResultSrc=00 ImmSrc=01 ALUControl=0000 Branch=0 Jump=0
+CTRL-07 obtenido=RegWrite=0 ALUSrc=1 MemWrite=1 ResultSrc=00 ImmSrc=01 ALUControl=0000 Branch=0 Jump=0
+CTRL-07 PASS
+CTRL-08 esperado=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-08 obtenido=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-08 PASS
+CTRL-09 esperado=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-09 obtenido=RegWrite=1 ALUSrc=1 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-09 PASS
+CTRL-10 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-10 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-10 PASS
+CTRL-11 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-11 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-11 PASS
+CTRL-12 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-12 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-12 PASS
+CTRL-13 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-13 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-13 PASS
+CTRL-14 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-14 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-14 PASS
+CTRL-15 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-15 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-15 PASS
+CTRL-16 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=10 ALUControl=0000 Branch=1 Jump=0
+CTRL-16 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=10 ALUControl=0000 Branch=1 Jump=0
+CTRL-16 PASS
+CTRL-17 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=10 ALUControl=0000 Branch=1 Jump=0
+CTRL-17 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=10 ALUControl=0000 Branch=1 Jump=0
+CTRL-17 PASS
+CTRL-18 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=10 ALUControl=0000 Branch=1 Jump=0
+CTRL-18 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=10 ALUControl=0000 Branch=1 Jump=0
+CTRL-18 PASS
+CTRL-19 esperado=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=10 ImmSrc=11 ALUControl=0000 Branch=0 Jump=1
+CTRL-19 obtenido=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=10 ImmSrc=11 ALUControl=0000 Branch=0 Jump=1
+CTRL-19 PASS
+CTRL-20 esperado=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=10 ImmSrc=11 ALUControl=0000 Branch=0 Jump=1
+CTRL-20 obtenido=RegWrite=1 ALUSrc=0 MemWrite=0 ResultSrc=10 ImmSrc=11 ALUControl=0000 Branch=0 Jump=1
+CTRL-20 PASS
+CTRL-21 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-21 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-21 PASS
+CTRL-22 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-22 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-22 PASS
+CTRL-23 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-23 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-23 PASS
+CTRL-24 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-24 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-24 PASS
+CTRL-25 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-25 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-25 PASS
+CTRL-26 esperado=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-26 obtenido=RegWrite=0 ALUSrc=0 MemWrite=0 ResultSrc=00 ImmSrc=00 ALUControl=0000 Branch=0 Jump=0
+CTRL-26 PASS
+/workspace/revision-procesador/testbench/control_unit_tb.sv:385: $finish called at 260000 (1ps)
+Codigo de salida: 0
+
+--- branch_comp_tb ---
+BCMP-01 esperado=BranchCond=1 obtenido=BranchCond=1 PASS
+BCMP-02 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+BCMP-03 esperado=BranchCond=1 obtenido=BranchCond=1 PASS
+BCMP-04 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+BCMP-05 esperado=BranchCond=1 obtenido=BranchCond=1 PASS
+BCMP-06 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+BCMP-07 esperado=BranchCond=1 obtenido=BranchCond=1 PASS
+BCMP-08 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+BCMP-09 esperado=BranchCond=1 obtenido=BranchCond=1 PASS
+BCMP-10 esperado=BranchCond=1 obtenido=BranchCond=1 PASS
+BCMP-11 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+BCMP-12 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+BCMP-13 esperado=BranchCond=0 obtenido=BranchCond=0 PASS
+RESUMEN BCMP: total=13 PASS=13 FAIL=0
+/workspace/revision-procesador/testbench/branch_comp_tb.sv:95: $finish called at 13000 (1ps)
+Codigo de salida: 0
+
+--- mux3to1_tb ---
+MUX3-01 esperado=Y=11111111 obtenido=Y=11111111 PASS
+MUX3-02 esperado=Y=22222222 obtenido=Y=22222222 PASS
+MUX3-03 esperado=Y=33333333 obtenido=Y=33333333 PASS
+MUX3-04 esperado=Y=00000000 obtenido=Y=00000000 PASS
+MUX3-05 esperado=Y=aaaa5555 obtenido=Y=aaaa5555 PASS
+MUX3-06 esperado=Y=12345678 obtenido=Y=12345678 PASS
+MUX3-07 esperado=Y=deadbeef obtenido=Y=deadbeef PASS
+MUX3-08 esperado=Y=00000000 obtenido=Y=00000000 PASS
+RESUMEN MUX3: total=8 PASS=8 FAIL=0
+/workspace/revision-procesador/testbench/mux3to1_tb.sv:90: $finish called at 8000 (1ps)
+Codigo de salida: 0
+
+--- riscv_single_cycle_tb ---
+WARNING: /workspace/revision-procesador/src/instr_mem.sv:59: $readmemh(program.hex): Not enough words in the file for the requested range [0:63].
+INT-01 esperado=00000000 obtenido=00000000
+INT-01 PASS
+INT-02 esperado=PC=00000004 obtenido=PC=00000004
+INT-02 esperado=PC=00000008 obtenido=PC=00000008
+INT-02 esperado=PC=0000000c obtenido=PC=0000000c
+INT-02 esperado=PC=00000010 obtenido=PC=00000010
+INT-02 esperado=PC=00000014 obtenido=PC=00000014
+INT-02 esperado=PC=00000018 obtenido=PC=00000018
+INT-02 esperado=PC=0000001c obtenido=PC=0000001c
+INT-02 esperado=PC=00000020 obtenido=PC=00000020
+INT-02 PASS
+INT-03 esperado=x1=0000000c x2=fffffffb obtenido=x1=0000000c x2=fffffffb
+INT-03 PASS
+INT-04 esperado=00000007 obtenido=00000007
+INT-04 PASS
+INT-05 esperado=00000011 obtenido=00000011
+INT-05 PASS
+INT-06 esperado=00000008 obtenido=00000008
+INT-06 PASS
+INT-07 esperado=ffffffff obtenido=ffffffff
+INT-07 PASS
+INT-08 esperado=00000008 obtenido=00000008
+INT-08 PASS
+INT-09 esperado=00000008 obtenido=00000008
+INT-09 PASS
+/workspace/revision-procesador/testbench/riscv_single_cycle_tb.sv:80: $finish called at 86000 (1ps)
+Codigo de salida: 0
+
+--- capitulo3_tb ---
+WARNING: /workspace/revision-procesador/src/instr_mem.sv:59: $readmemh(program.hex): Not enough words in the file for the requested range [0:63].
+C3-RESET-INICIAL esperado=00000000 obtenido=00000000 PASS
+C3-INI-1-PC-ANTES esperado=00000000 obtenido=00000000 PASS
+C3-INI-1-PC-DESPUES esperado=00000004 obtenido=00000004 PASS
+C3-INI-2-PC-ANTES esperado=00000004 obtenido=00000004 PASS
+C3-INI-2-PC-DESPUES esperado=00000008 obtenido=00000008 PASS
+C3-INI-NEG-PC-ANTES esperado=00000008 obtenido=00000008 PASS
+C3-INI-NEG-PC-DESPUES esperado=0000000c obtenido=0000000c PASS
+C3-INI-OMISION-PC-ANTES esperado=0000000c obtenido=0000000c PASS
+C3-INI-OMISION-PC-DESPUES esperado=00000010 obtenido=00000010 PASS
+C3-BEQ-T-PC-ANTES esperado=00000010 obtenido=00000010 PASS
+C3-BEQ-T-PC-DESPUES esperado=00000018 obtenido=00000014 FAIL
+C3-BEQ-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BEQ-NT-PC-ANTES esperado=00000018 obtenido=00000014 FAIL
+C3-BEQ-NT-PC-DESPUES esperado=0000001c obtenido=00000018 FAIL
+C3-BEQ-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-BNE-T-PC-ANTES esperado=0000001c obtenido=00000018 FAIL
+C3-BNE-T-PC-DESPUES esperado=00000024 obtenido=0000001c FAIL
+C3-BNE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BNE-NT-PC-ANTES esperado=00000024 obtenido=0000001c FAIL
+C3-BNE-NT-PC-DESPUES esperado=00000028 obtenido=00000020 FAIL
+C3-BNE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-BGE-NEG-PC-ANTES esperado=00000028 obtenido=00000020 FAIL
+C3-BGE-NEG-PC-DESPUES esperado=0000002c obtenido=00000024 FAIL
+C3-BGE-NEG-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-BGE-POS-PC-ANTES esperado=0000002c obtenido=00000024 FAIL
+C3-BGE-POS-PC-DESPUES esperado=00000034 obtenido=00000028 FAIL
+C3-BGE-POS-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-LW-MIN-PC-ANTES esperado=00000034 obtenido=00000028 FAIL
+C3-LW-MIN-PC-DESPUES esperado=00000038 obtenido=0000002c FAIL
+C3-MIN esperado=80000000 obtenido=xxxxxxxx FAIL
+C3-LW-MAX-PC-ANTES esperado=00000038 obtenido=0000002c FAIL
+C3-LW-MAX-PC-DESPUES esperado=0000003c obtenido=00000030 FAIL
+C3-MAX esperado=7fffffff obtenido=xxxxxxxx FAIL
+C3-BGE-MIN-PC-ANTES esperado=0000003c obtenido=00000030 FAIL
+C3-BGE-MIN-PC-DESPUES esperado=00000040 obtenido=00000034 FAIL
+C3-BGE-MIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-BGE-MAX-PC-ANTES esperado=00000040 obtenido=00000034 FAIL
+C3-BGE-MAX-PC-DESPUES esperado=00000048 obtenido=00000038 FAIL
+C3-BGE-MAX-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-JAL-PC-ANTES esperado=00000048 obtenido=00000038 FAIL
+C3-JAL-PC-DESPUES esperado=00000050 obtenido=0000003c FAIL
+C3-JAL-RETORNO esperado=0000004c obtenido=xxxxxxxx FAIL
+C3-BUCLE-INI-PC-ANTES esperado=00000050 obtenido=0000003c FAIL
+C3-BUCLE-INI-PC-DESPUES esperado=00000054 obtenido=00000040 FAIL
+C3-BUCLE-DEC1-PC-ANTES esperado=00000054 obtenido=00000040 FAIL
+C3-BUCLE-DEC1-PC-DESPUES esperado=00000058 obtenido=00000044 FAIL
+C3-BUCLE-T-PC-ANTES esperado=00000058 obtenido=00000044 FAIL
+C3-BUCLE-T-PC-DESPUES esperado=00000054 obtenido=00000048 FAIL
+C3-BUCLE-T-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-BUCLE-DEC2-PC-ANTES esperado=00000054 obtenido=00000048 FAIL
+C3-BUCLE-DEC2-PC-DESPUES esperado=00000058 obtenido=0000004c FAIL
+C3-BUCLE-NT-PC-ANTES esperado=00000058 obtenido=0000004c FAIL
+C3-BUCLE-NT-PC-DESPUES esperado=0000005c obtenido=00000050 FAIL
+C3-BUCLE-NT-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-BUCLE-RESULTADO esperado=00000000 obtenido=xxxxxxxx FAIL
+C3-X0-ADDI-PC-ANTES esperado=0000005c obtenido=00000050 FAIL
+C3-X0-ADDI-PC-DESPUES esperado=00000060 obtenido=00000054 FAIL
+C3-X0-ADDI-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-X0-JAL-PC-ANTES esperado=00000060 obtenido=00000054 FAIL
+C3-X0-JAL-PC-DESPUES esperado=00000068 obtenido=00000058 FAIL
+C3-X0-JAL-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-X0-LECTURA-PC-ANTES esperado=00000068 obtenido=00000058 FAIL
+C3-X0-LECTURA-PC-DESPUES esperado=0000006c obtenido=0000005c FAIL
+C3-X0 esperado=00000000 obtenido=xxxxxxxx FAIL
+C3-SW-BUCLE-PC-ANTES esperado=0000006c obtenido=0000005c FAIL
+C3-SW-BUCLE-PC-DESPUES esperado=00000070 obtenido=00000060 FAIL
+C3-MEM-BUCLE esperado=00000000 obtenido=00000000 PASS
+C3-NO-SOPORTADA-PC-ANTES esperado=00000070 obtenido=00000060 FAIL
+C3-NO-SOPORTADA-PC-DESPUES esperado=00000074 obtenido=00000064 FAIL
+C3-NO-SOPORTADA-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+C3-SW-ENLACE-PC-ANTES esperado=00000074 obtenido=00000064 FAIL
+C3-SW-ENLACE-PC-DESPUES esperado=00000078 obtenido=00000068 FAIL
+C3-MEM-ENLACE esperado=0000004c obtenido=00000000 FAIL
+C3-MARCADOR-PC-ANTES esperado=00000078 obtenido=00000068 FAIL
+C3-MARCADOR-PC-DESPUES esperado=0000007c obtenido=0000006c FAIL
+C3-FINALIZACION esperado=00000001 obtenido=xxxxxxxx FAIL
+C3-OMISIONES esperado=00000000 obtenido=0000003f FAIL
+C3-FIN-PC-ANTES esperado=0000007c obtenido=0000006c FAIL
+C3-FIN-PC-DESPUES esperado=0000007c obtenido=00000070 FAIL
+C3-FIN-SIN-ESCRITURAS esperado=00000001 obtenido=00000000 FAIL
+C3-RESET-FINAL esperado=00000000 obtenido=00000000 PASS
+C3-RESET-SIN-ESCRITURAS esperado=00000001 obtenido=00000001 PASS
+RESUMEN C3: total=82 PASS=18 FAIL=64
+FATAL: /workspace/revision-procesador/testbench/capitulo3_tb.sv:138: CAPITULO 3 FAIL
+       Time: 296000  Scope: capitulo3_tb
+Codigo de salida: 1
+
+--- Compilacion capitulo3_tb (stderr original) ---
+warning: Some design elements have no explicit time unit and/or
+       : time precision. This may cause confusing timing results.
+       : Affected design elements are:
+       :   -- module alu declared here: /workspace/revision-procesador/src/alu.sv:38
+       :   -- module branch_comp declared here: /workspace/revision-procesador/src/branch_comp.sv:37
+       :   -- module control_unit declared here: /workspace/revision-procesador/src/control_unit.sv:57
+       :   -- module data_mem declared here: /workspace/revision-procesador/src/data_mem.sv:38
+       :   -- module imm_gen declared here: /workspace/revision-procesador/src/imm_gen.sv:40
+       :   -- module instr_mem declared here: /workspace/revision-procesador/src/instr_mem.sv:39
+       :   -- module mux2to1 declared here: /workspace/revision-procesador/src/mux.sv:28
+       :   -- module mux3to1 declared here: /workspace/revision-procesador/src/mux3to1.sv:43
+       :   -- module program_counter declared here: /workspace/revision-procesador/src/program_counter.sv:37
+       :   -- module register_file declared here: /workspace/revision-procesador/src/register_file.sv:28
+       :   -- module riscv_single_cycle declared here: /workspace/revision-procesador/src/riscv_single_cycle.sv:38
+/workspace/revision-procesador/src/riscv_single_cycle.sv:92: warning: Port 7 (ResultSrc) of control_unit expects 2 bits, got 1.
+/workspace/revision-procesador/src/riscv_single_cycle.sv:92:        : Padding 1 high bits of the port.
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+/workspace/revision-procesador/src/imm_gen.sv:57: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
