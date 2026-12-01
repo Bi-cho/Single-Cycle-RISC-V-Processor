@@ -51,8 +51,8 @@ La simulación del equipo está disponible en [EDA Playground](https://edaplaygr
 
 ## Capítulo 3 — verificación mínima, Grupo 2
 
-Responsable: Andrés Rojas Viquez. Ejecución local: 30/11/2026 (Costa Rica).
-Base: `00bb14c`; Icarus Verilog 12.0, `-Wall -g2012`.
+Responsable: Andrés Rojas Viquez. Ejecución local: 01/12/2026 (Costa Rica).
+Base: `77e9713`; Icarus Verilog 12.0, `-Wall -g2012`.
 Evidencia completa: [resultados_capitulo3.txt](resultados_capitulo3.txt).
 Instrucciones de reproducción y codificación: sección de Capítulo 3 del README.
 
@@ -82,13 +82,9 @@ las direcciones de Mem son de byte y DMEM indica el índice de palabra.
 memoria conservan el estado observado antes del flanco; x0 se comprueba mediante
 el TB del banco de registros y las instrucciones de lectura del programa.
 
-**Resultado global: FAIL, 82 comprobaciones, 18 PASS y 64 FAIL.** El primer salto
-no se toma: PC esperado 18, obtenido 14. A partir de ese punto la instrucción
-real puede diferir de la prevista. Por eso un PASS parcial (por ejemplo, una
-posición de memoria que ya era cero) no acredita el caso si el PC no coincide.
-Los fallos posteriores no deben interpretarse como fallos independientes del
-comparador: se debe repetir la integración cuando se conecte el datapath.
-`xxxxxxxx` es un registro todavía no inicializado en el paso real observado.
+**Resultado global: PASS, 82 comprobaciones, 82 PASS y 0 FAIL.**
+Se ejecutó la traza completa, incluido el salto hacia atrás, el retorno de jal,
+las instrucciones omitidas, x0 y ambos resets, sobre el datapath integrado.
 
 | ID | Instrucción / secuencia | Condición inicial prevista | Condición de salto | PC esperado (antes → después) | Registros / memoria esperados | Obtenido | Estado |
 |---|---|---|---|---|---|---|---|
@@ -97,39 +93,44 @@ comparador: se debe repetir la integración cuando se conecte el datapath.
 | C3-INI-2 | `addi x2,x0,2` | x0=0 | — | 00000004 → 00000008 | Preparación | PC=00000004 → 00000008 | PASS |
 | C3-INI-NEG | `addi x3,x0,-1` | x0=0 | — | 00000008 → 0000000c | Preparación | PC=00000008 → 0000000c | PASS |
 | C3-INI-OMISION | `addi x4,x0,0` | x0=0 | — | 0000000c → 00000010 | Preparación | PC=0000000c → 00000010 | PASS |
-| C3-BEQ-T | `beq x1,x1,+8` | x1=1 | Iguales: tomada | 00000010 → 00000018 | RF y memoria sin cambios | PC=00000010 → 00000014; sin escrituras=00000001 | FAIL |
-| C3-BEQ-NT | `beq x1,x2,+12` | x1=1; x2=2 | Distintos: no tomada | 00000018 → 0000001c | RF y memoria sin cambios | PC=00000014 → 00000018; sin escrituras=00000000 | FAIL |
-| C3-BNE-T | `bne x1,x2,+8` | x1=1; x2=2 | Distintos: tomada | 0000001c → 00000024 | RF y memoria sin cambios | PC=00000018 → 0000001c; sin escrituras=00000001 | FAIL |
-| C3-BNE-NT | `bne x1,x1,+16` | x1=1 | Iguales: no tomada | 00000024 → 00000028 | RF y memoria sin cambios | PC=0000001c → 00000020; sin escrituras=00000001 | FAIL |
-| C3-BGE-NEG | `bge x3,x1,+12` | x3=-1; x1=1 | -1 >= 1: no tomada | 00000028 → 0000002c | RF y memoria sin cambios | PC=00000020 → 00000024; sin escrituras=00000000 | FAIL |
-| C3-BGE-POS | `bge x1,x3,+8` | x1=1; x3=-1 | 1 >= -1: tomada | 0000002c → 00000034 | RF y memoria sin cambios | PC=00000024 → 00000028; sin escrituras=00000001 | FAIL |
-| C3-LW-MIN | `lw x8,240(x0)` | Mem[240]=80000000 | — | 00000034 → 00000038 | x8=80000000 | PC=00000028 → 0000002c; C3-MIN=xxxxxxxx | FAIL |
-| C3-LW-MAX | `lw x9,244(x0)` | Mem[244]=7fffffff | — | 00000038 → 0000003c | x9=7fffffff | PC=0000002c → 00000030; C3-MAX=xxxxxxxx | FAIL |
-| C3-BGE-MIN | `bge x8,x9,+12` | x8=80000000; x9=7fffffff | MIN >= MAX: no tomada | 0000003c → 00000040 | RF y memoria sin cambios | PC=00000030 → 00000034; sin escrituras=00000000 | FAIL |
-| C3-BGE-MAX | `bge x9,x8,+8` | x9=7fffffff; x8=80000000 | MAX >= MIN: tomada | 00000040 → 00000048 | RF y memoria sin cambios | PC=00000034 → 00000038; sin escrituras=00000000 | FAIL |
-| C3-JAL | `jal x5,+8` | PC=72 | Incondicional | 00000048 → 00000050 | x5=0000004c; omitir PC=76 | PC=00000038 → 0000003c; C3-JAL-RETORNO=xxxxxxxx | FAIL |
-| C3-BUCLE-INI | `addi x6,x0,2` | x0=0 | — | 00000050 → 00000054 | Preparar bucle | PC=0000003c → 00000040 | FAIL |
-| C3-BUCLE-DEC1 | `addi x6,x6,-1` | x6=2 | — | 00000054 → 00000058 | Preparar comparación con x6=1 | PC=00000040 → 00000044 | FAIL |
-| C3-BUCLE-T | `bne x6,x0,-4` | x6=1 | Distintos: tomada hacia atrás | 00000058 → 00000054 | RF y memoria sin cambios | PC=00000044 → 00000048; sin escrituras=00000000 | FAIL |
-| C3-BUCLE-DEC2 | `addi x6,x6,-1` | x6=1 | — | 00000054 → 00000058 | Preparar comparación con x6=0 | PC=00000048 → 0000004c | FAIL |
-| C3-BUCLE-NT | `bne x6,x0,-4` | x6=0 | Iguales: no tomada; fin del bucle | 00000058 → 0000005c | x6=0; RF y memoria sin cambios | PC=0000004c → 00000050; sin escrituras=00000000; C3-BUCLE-RESULTADO=xxxxxxxx | FAIL |
-| C3-X0-ADDI | `addi x0,x0,123` | x0=0 | — | 0000005c → 00000060 | RF y memoria sin cambios; lectura posterior x0=0 | PC=00000050 → 00000054; sin escrituras=00000000 | FAIL |
-| C3-X0-JAL | `jal x0,+8` | x0=0 | Incondicional | 00000060 → 00000068 | RF y memoria sin cambios; omitir PC=100 | PC=00000054 → 00000058; sin escrituras=00000000 | FAIL |
-| C3-X0-LECTURA | `addi x10,x0,0` | Intentos de escritura a x0 previos | — | 00000068 → 0000006c | x10=0 | PC=00000058 → 0000005c; C3-X0=xxxxxxxx | FAIL |
-| C3-SW-BUCLE | `sw x6,224(x0)` | x6=0 | — | 0000006c → 00000070 | DMEM[56]=0 | PC=0000005c → 00000060; C3-MEM-BUCLE=00000000 | FAIL |
-| C3-NO-SOPORTADA | `ffffffff` | Estado anterior al opcode no soportado | Secuencial | 00000070 → 00000074 | RF y memoria sin cambios | PC=00000060 → 00000064; sin escrituras=00000001 | FAIL |
-| C3-SW-ENLACE | `sw x5,228(x0)` | x5=76 | — | 00000074 → 00000078 | DMEM[57]=0000004c | PC=00000064 → 00000068; C3-MEM-ENLACE=00000000 | FAIL |
-| C3-MARCADOR | `addi x11,x0,1` | Programa completado | — | 00000078 → 0000007c | x11=1; x4=0 (todas las omisiones) | PC=00000068 → 0000006c; C3-FINALIZACION=xxxxxxxx; C3-OMISIONES=0000003f | FAIL |
-| C3-FIN | `jal x0,0` | Marcador x11=1; PC=124 | Incondicional; un ciclo controlado | 0000007c → 0000007c | RF y memoria sin cambios | PC=0000006c → 00000070; sin escrituras=00000000 | FAIL |
+| C3-BEQ-T | `beq x1,x1,+8` | x1=1 | Iguales: tomada | 00000010 → 00000018 | RF y memoria sin cambios | PC=00000010 → 00000018; sin escrituras=00000001 | PASS |
+| C3-BEQ-NT | `beq x1,x2,+12` | x1=1; x2=2 | Distintos: no tomada | 00000018 → 0000001c | RF y memoria sin cambios | PC=00000018 → 0000001c; sin escrituras=00000001 | PASS |
+| C3-BNE-T | `bne x1,x2,+8` | x1=1; x2=2 | Distintos: tomada | 0000001c → 00000024 | RF y memoria sin cambios | PC=0000001c → 00000024; sin escrituras=00000001 | PASS |
+| C3-BNE-NT | `bne x1,x1,+16` | x1=1 | Iguales: no tomada | 00000024 → 00000028 | RF y memoria sin cambios | PC=00000024 → 00000028; sin escrituras=00000001 | PASS |
+| C3-BGE-NEG | `bge x3,x1,+12` | x3=-1; x1=1 | -1 >= 1: no tomada | 00000028 → 0000002c | RF y memoria sin cambios | PC=00000028 → 0000002c; sin escrituras=00000001 | PASS |
+| C3-BGE-POS | `bge x1,x3,+8` | x1=1; x3=-1 | 1 >= -1: tomada | 0000002c → 00000034 | RF y memoria sin cambios | PC=0000002c → 00000034; sin escrituras=00000001 | PASS |
+| C3-LW-MIN | `lw x8,240(x0)` | Mem[240]=80000000 | — | 00000034 → 00000038 | x8=80000000 | PC=00000034 → 00000038; C3-MIN=80000000 | PASS |
+| C3-LW-MAX | `lw x9,244(x0)` | Mem[244]=7fffffff | — | 00000038 → 0000003c | x9=7fffffff | PC=00000038 → 0000003c; C3-MAX=7fffffff | PASS |
+| C3-BGE-MIN | `bge x8,x9,+12` | x8=80000000; x9=7fffffff | MIN >= MAX: no tomada | 0000003c → 00000040 | RF y memoria sin cambios | PC=0000003c → 00000040; sin escrituras=00000001 | PASS |
+| C3-BGE-MAX | `bge x9,x8,+8` | x9=7fffffff; x8=80000000 | MAX >= MIN: tomada | 00000040 → 00000048 | RF y memoria sin cambios | PC=00000040 → 00000048; sin escrituras=00000001 | PASS |
+| C3-JAL | `jal x5,+8` | PC=72 | Incondicional | 00000048 → 00000050 | x5=0000004c; omitir PC=76 | PC=00000048 → 00000050; C3-JAL-RETORNO=0000004c | PASS |
+| C3-BUCLE-INI | `addi x6,x0,2` | x0=0 | — | 00000050 → 00000054 | Preparar bucle | PC=00000050 → 00000054 | PASS |
+| C3-BUCLE-DEC1 | `addi x6,x6,-1` | x6=2 | — | 00000054 → 00000058 | Preparar comparación con x6=1 | PC=00000054 → 00000058 | PASS |
+| C3-BUCLE-T | `bne x6,x0,-4` | x6=1 | Distintos: tomada hacia atrás | 00000058 → 00000054 | RF y memoria sin cambios | PC=00000058 → 00000054; sin escrituras=00000001 | PASS |
+| C3-BUCLE-DEC2 | `addi x6,x6,-1` | x6=1 | — | 00000054 → 00000058 | Preparar comparación con x6=0 | PC=00000054 → 00000058 | PASS |
+| C3-BUCLE-NT | `bne x6,x0,-4` | x6=0 | Iguales: no tomada; fin del bucle | 00000058 → 0000005c | x6=0; RF y memoria sin cambios | PC=00000058 → 0000005c; sin escrituras=00000001; C3-BUCLE-RESULTADO=00000000 | PASS |
+| C3-X0-ADDI | `addi x0,x0,123` | x0=0 | — | 0000005c → 00000060 | RF y memoria sin cambios; lectura posterior x0=0 | PC=0000005c → 00000060; sin escrituras=00000001 | PASS |
+| C3-X0-JAL | `jal x0,+8` | x0=0 | Incondicional | 00000060 → 00000068 | RF y memoria sin cambios; omitir PC=100 | PC=00000060 → 00000068; sin escrituras=00000001 | PASS |
+| C3-X0-LECTURA | `addi x10,x0,0` | Intentos de escritura a x0 previos | — | 00000068 → 0000006c | x10=0 | PC=00000068 → 0000006c; C3-X0=00000000 | PASS |
+| C3-SW-BUCLE | `sw x6,224(x0)` | x6=0 | — | 0000006c → 00000070 | DMEM[56]=0 | PC=0000006c → 00000070; C3-MEM-BUCLE=00000000 | PASS |
+| C3-NO-SOPORTADA | `ffffffff` | Estado anterior al opcode no soportado | Secuencial | 00000070 → 00000074 | RF y memoria sin cambios | PC=00000070 → 00000074; sin escrituras=00000001 | PASS |
+| C3-SW-ENLACE | `sw x5,228(x0)` | x5=76 | — | 00000074 → 00000078 | DMEM[57]=0000004c | PC=00000074 → 00000078; C3-MEM-ENLACE=0000004c | PASS |
+| C3-MARCADOR | `addi x11,x0,1` | Programa completado | — | 00000078 → 0000007c | x11=1; x4=0 (todas las omisiones) | PC=00000078 → 0000007c; C3-FINALIZACION=00000001; C3-OMISIONES=00000000 | PASS |
+| C3-FIN | `jal x0,0` | Marcador x11=1; PC=124 | Incondicional; un ciclo controlado | 0000007c → 0000007c | RF y memoria sin cambios | PC=0000007c → 0000007c; sin escrituras=00000001 | PASS |
 | C3-RESET-FINAL / C3-RESET-SIN-ESCRITURAS | Reset desde PC no nulo | reset=1; IMEM en cero | — | PC no nulo → 00000000 | RF y memoria sin cambios | PC=00000000; sin escrituras=00000001 | PASS |
 
-La simulación terminó en 296 ns con código de salida 1, antes del límite de
+La simulación terminó en 296 ns con código de salida 0, antes del límite de
 100 ciclos. El TB ejecuta una cantidad fija de pasos y falla si no encuentra
 el marcador y la traza esperados; no depende de esperar indefinidamente al programa.
 
-Bloqueo observado en la implementación: el top conserva `PCNext=PCPlus4`, no
-conecta `Branch`/`Jump` ni `branch_comp` y usa `ResultSrc` de 1 bit con MUX 2:1.
-El compilador también advierte la conexión de un puerto de 2 bits a 1 bit.
-La integración de estos módulos corresponde al desarrollo del datapath.
-No hay una ejecución del Capítulo 3 registrada en EDA Playground en esta entrega
-local; el enlace anterior continúa correspondiendo al Capítulo 2.
+El commit `77e9713` integra el comparador, Branch/Jump, el cálculo del destino,
+la selección del PC y el retorno de PC+4 mediante ResultSrc de 2 bits y MUX 3:1.
+La advertencia anterior por ancho de ResultSrc ya no aparece.
+No se modificaron módulos ni testbenches durante esta repetición de pruebas.
+Las 82 comprobaciones de integración también se ejecutaron en
+[EDA Playground](https://www.edaplayground.com/x/jVRY) el 01/12/2026 con Icarus
+Verilog 12.0 y `-Wall -g2012 -s capitulo3_tb`: **82 PASS, 0 FAIL**, 296 ns.
+Se ejecutó nuevamente la copia guardada con el mismo resultado. Los valores
+esperados y obtenidos de las 30 filas de integración coinciden en ambos entornos.
+La evidencia de EDA está al final de `resultados_capitulo3.txt`; las pruebas
+unitarias y de regresión de esta actualización corresponden a ejecución local.
