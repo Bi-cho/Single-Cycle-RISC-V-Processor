@@ -1,14 +1,140 @@
-# Procesador RISC-V Uniciclo
+# Procesador RISC-V RV32I Uniciclo
 
-Proyecto final de EL-3310 Diseño de Sistemas Digitales (TEC). Procesador RISC-V de 32 bits que ejecuta una instrucción por ciclo.
+Procesador RISC-V de 32 bits escrito en SystemVerilog que ejecuta una instrucción por ciclo de reloj. El objetivo es implementar el conjunto base **RV32I completo**, es decir, las 40 instrucciones de la green card.
 
-- **Capítulo 1 - Los cimientos:** ALU, Register File, Immediate Generator y MUX.
-- **Capítulo 2 - El datapath cobra vida:** PC, memorias, unidad de control e integración. Instrucciones `add`, `sub`, `and`, `or`, `addi`, `lw` y `sw`.
-- **Capítulo 3 - Nuestro procesador:** bifurcaciones y saltos. Se agregan `beq`, `jal` y las instrucciones del Grupo 2: `bne` y `bge`.
+Es una continuación personal del proyecto final del curso EL-3310 Diseño de Sistemas Digitales (TEC). Lo que se hizo en el curso está resumido en [Legacy](#legacy-proyecto-del-curso-el-3310).
 
-## Grupo
+## Estado
 
-Equipo Sámara — Grupo 2
+**28 de 40 instrucciones de RV32I.**
+
+| Grupo | Instrucciones | Estado |
+|---|---|---|
+| Tipo R | `add sub sll slt sltu xor srl sra or and` | ✅ |
+| Tipo I aritméticas | `addi slti sltiu xori ori andi slli srli srai` | ✅ |
+| Bifurcaciones | `beq bne blt bge bltu bgeu` | ✅ |
+| Saltos | `jal` | ✅ |
+| | `jalr` | ⏳ |
+| Memoria | `lw sw` | ✅ |
+| | `lb lh lbu lhu sb sh` | ⏳ |
+| Tipo U | `lui auipc` | ⏳ |
+| Sistema | `fence ecall ebreak` | ⏳ |
+
+Orden de trabajo para lo que falta:
+
+1. `lui`, `auipc`: formato U en `imm_gen` y un mux para el primer operando de la ALU (rs1, PC o 0).
+2. `jalr`: mux de 3 entradas para el siguiente PC (PC+4, PC+imm, (rs1+imm) & ~1).
+3. Loads y stores de byte y halfword: byte enables al escribir y extensión de signo o de ceros al leer en `data_mem`.
+4. `fence` como NOP; `ecall` y `ebreak` activan una señal `Halt` que detiene la simulación.
+
+Después de RV32I, el siguiente paso natural es la extensión **RV32M** (`mul`, `div`, `rem` y sus variantes).
+
+## Arquitectura
+
+![Datapath del procesador RV32I uniciclo](docs/datapath.svg)
+
+Es el datapath uniciclo clásico (Harris & Harris), con algunas decisiones propias:
+
+- **Bifurcaciones con un comparador dedicado.** `branch_comp` evalúa las seis condiciones directamente sobre rs1 y rs2. La ALU no genera banderas (no hay `Zero`), así que la condición de salto no depende de qué operación esté calculando la ALU.
+- **Control en dos partes.** Un decodificador principal por opcode y un decodificador de ALU que comparten las instrucciones tipo R y tipo I. En tipo I, `Instr[31:25]` solo se interpreta como funct7 en `slli`, `srli` y `srai`; en el resto es inmediato, así que un `addi` nunca se confunde con `sub`.
+- **Constantes en un paquete.** Opcodes, funct3/funct7 y los códigos internos (`ALUControl`, `ImmSrc`, `ResultSrc`) están definidos una sola vez en `src/pkg/riscv_pkg.sv`.
+- **Decodificación completa.** Una instrucción inválida o todavía no implementada no escribe registros ni memoria, y el PC avanza a PC + 4.
+- **Memorias.** La memoria de instrucciones y la de datos están separadas, con 64 palabras cada una. Se indexan con `A[7:2]`, así que las direcciones se repiten cada 256 bytes.
+- **Reset.** Es síncrono y activo en alto, y solo reinicia el PC a `0x00000000`. El banco de registros no tiene reset; `x0` siempre lee cero.
+
+## Estructura
+
+```text
+src/
+├── pkg/riscv_pkg.sv        Constantes compartidas (se compila primero)
+├── riscv_single_cycle.sv   Top del procesador
+├── control_unit.sv         Decodificador principal + decodificador de ALU
+├── alu.sv                  10 operaciones de RV32I
+├── branch_comp.sv          Condición de las 6 bifurcaciones
+├── imm_gen.sv              Inmediatos I, S, B, J
+├── register_file.sv        32 x 32 bits, x0 = 0
+├── program_counter.sv      PC con reset síncrono
+├── instr_mem.sv            Memoria de instrucciones
+├── data_mem.sv             Memoria de datos
+└── mux.sv, mux3to1.sv
+testbench/
+├── rv32i_tb.sv             Integración: ejecuta un programa y compara contra el modelo
+├── *_tb.sv                 Pruebas unitarias por módulo
+└── riscv_single_cycle_tb.sv, capitulo3_tb.sv   Integración del curso (regresión)
+programs/
+├── rv32i_*.s               Programas de prueba de la extensión
+└── program.s, capitulo3.s  Programas del curso
+tools/
+├── rvasm.py                Ensamblador RV32I
+├── rvref.py                Modelo de referencia (ISS) RV32I
+├── regresion.sh            Corre toda la verificación
+└── datapath_svg.py         Genera docs/datapath.svg
+docs/
+├── datapath.svg            Diagrama del datapath actual
+└── informe/, ...           Informe y documentación del curso
+```
+
+## Verificación
+
+Cada programa de prueba se ejecuta dos veces: en el RTL y en un modelo de referencia escrito en Python. Al final se comparan los dos estados.
+
+```text
+programs/rv32i_x.s ──rvasm.py──▶ rv32i_x.hex ──rvref.py──▶ rv32i_x_regs.hex, rv32i_x_mem.hex
+                                      │                              │
+                                      └────────▶ rv32i_tb.sv ◀───────┘
+                              (x1..x31 y las 64 palabras de memoria deben coincidir)
+```
+
+- **`tools/rvasm.py`**: ensambla las 40 instrucciones de RV32I, con etiquetas y `.word`, sin pseudoinstrucciones. Reensambla los programas del curso y da archivos idénticos a los que generó GNU Binutils.
+- **`tools/rvref.py`**: modelo de RV32I completo, con la misma organización de memoria que el RTL. Termina en un salto a sí mismo, en `ecall` o en `ebreak`.
+- **Pruebas unitarias**: `alu_tb` compara casos de límite y 2000 vectores aleatorios contra un modelo propio; `control_unit_tb` revisa las señales de control de cada instrucción y de las combinaciones inválidas.
+
+Resultados actuales (Icarus Verilog 12):
+
+| Testbench | Resultado |
+|---|---|
+| `alu_tb` | 2026/2026 |
+| `branch_comp_tb` | 28/28 |
+| `control_unit_tb` | 52/52 |
+| `rv32i_tb` con `rv32i_alu_branch` | 95/95 |
+| `imm_gen_tb`, `register_file_tb`, `mux_tb`, `mux3to1_tb` | PASS |
+| `riscv_single_cycle_tb`, `capitulo3_tb` (curso) | PASS |
+
+## Cómo correrlo
+
+Requisitos: [Icarus Verilog 12](https://bleyer.org/icarus/) (en Windows: `winget install Icarus.Verilog`), Python 3 y un shell POSIX (Git Bash sirve).
+
+Desde la raíz del repositorio:
+
+```sh
+sh tools/regresion.sh
+```
+
+El script regenera los `.hex` y los resultados esperados de cada `programs/rv32i_*.s`, compila y ejecuta todos los testbenches, y deja los logs en `build/`.
+
+Para correr un solo testbench:
+
+```sh
+mkdir -p build && cp programs/*.hex build/
+iverilog -Wall -g2012 -s alu_tb -o build/alu_tb.vvp src/pkg/riscv_pkg.sv src/*.sv testbench/alu_tb.sv
+(cd build && vvp alu_tb.vvp)
+```
+
+### Agregar un programa de prueba
+
+1. Crear `programs/rv32i_<nombre>.s`, con un máximo de 64 instrucciones y sin pseudoinstrucciones.
+2. Terminarlo con un salto a sí mismo, por ejemplo `fin: jal x0, fin`. El testbench detecta ahí el final.
+3. Correr `sh tools/regresion.sh`. El programa se ensambla, se ejecuta en el modelo y se compara contra el RTL automáticamente.
+
+## Legacy: proyecto del curso EL-3310
+
+La base del procesador se construyó en el curso Diseño de Sistemas Digitales (TEC), en tres capítulos, por el **Equipo Sámara (Grupo 2)**. La versión que se entregó está en la rama `main`, commit `91d528b`.
+
+| Capítulo | Aporte |
+|---|---|
+| 1. Los cimientos | ALU (`add`, `sub`, `and`, `or`), banco de registros, generador de inmediatos y MUX. |
+| 2. El datapath cobra vida | PC, memorias, unidad de control e integración: `add`, `sub`, `and`, `or`, `addi`, `lw`, `sw`. |
+| 3. Nuestro procesador | Bifurcaciones y saltos: `beq`, `jal`, y `bne`, `bge` del Grupo 2. Se agregan `branch_comp`, `mux3to1` y los inmediatos B y J. |
 
 | Integrante | Rol |
 |---|---|
@@ -18,116 +144,4 @@ Equipo Sámara — Grupo 2
 | Andrés Rojas Viquez | Verification Engineer |
 | Franco Jesús Plano | Documentation & Configuration Engineer |
 
-No hubo cambios de roles respecto al Capítulo 2.
-
-## Estructura
-
-```text
-Single-Cycle-RISC-V-Processor/
-├── src/
-│   ├── alu.sv                  ALU (add, sub, and, or)
-│   ├── branch_comp.sv          Comparador de bifurcaciones (Cap. 3)
-│   ├── control_unit.sv         Unidad de control
-│   ├── data_mem.sv             Memoria de datos (64 palabras)
-│   ├── imm_gen.sv              Generador de inmediatos I, S, B, J
-│   ├── instr_mem.sv            Memoria de instrucciones (64 palabras)
-│   ├── mux.sv                  MUX 2:1
-│   ├── mux3to1.sv              MUX 3:1 para Result (Cap. 3)
-│   ├── program_counter.sv      PC con reset síncrono
-│   ├── register_file.sv        Banco de 32 registros
-│   └── riscv_single_cycle.sv   Top del procesador
-├── testbench/
-│   ├── alu_tb.sv, register_file_tb.sv, mux_tb.sv, imm_gen_tb.sv
-│   ├── control_unit_tb.sv, branch_comp_tb.sv, mux3to1_tb.sv
-│   ├── riscv_single_cycle_tb.sv   Integración Cap. 2 (regresión)
-│   └── capitulo3_tb.sv            Integración Cap. 3
-├── programs/
-│   ├── program.s / program.hex        Programa del Cap. 2
-│   └── capitulo3.s / capitulo3.hex    Programa integrador del Cap. 3
-├── docs/
-│   ├── informe/                   Informe técnico y diagrama del datapath (LaTeX y PDF)
-│   ├── matriz_pruebas.md          Matriz de pruebas
-│   └── resultados_capitulo3.txt   Salida de las simulaciones
-└── README.md
-```
-
-## Instrucciones soportadas
-
-| Tipo | Instrucciones |
-|---|---|
-| R | `add`, `sub`, `and`, `or` |
-| I | `addi`, `lw` |
-| S | `sw` |
-| B | `beq`, `bne`, `bge` (con signo) |
-| J | `jal` |
-
-Las instrucciones no soportadas no escriben registros ni memoria; el PC avanza a PC + 4.
-
-## Cambios del Capítulo 3
-
-- `imm_gen`: nuevos inmediatos B y J. Codificación de `ImmSrc`: I=00, S=01, B=10, J=11.
-- `control_unit`: nuevas salidas `Branch` y `Jump`; `ResultSrc` pasa a 2 bits (00 = ALUResult, 01 = ReadData, 10 = PC+4).
-- `branch_comp` (nuevo): calcula `BranchCond` según `funct3` (`beq`: A = B, `bne`: A ≠ B, `bge`: A ≥ B con signo).
-- `mux3to1` (nuevo): elige el valor que se escribe en `rd`.
-- Top: sumador `PCTarget = PC + ImmExt`, MUX del siguiente PC y `PCSrc = Jump | (Branch & BranchCond)`.
-
-El diagrama del datapath, la tabla de control completa y la justificación del diseño están en `docs/informe/informe.pdf`. El diagrama también está solo en `docs/informe/datapath.pdf`.
-
-## Verificación
-
-Simulador: Icarus Verilog 12, opciones `-Wall -g2012`.
-
-| Testbench | Resultado |
-|---|---|
-| ALU / Register File / MUX 2:1 | 4/4, 3/3 y 2/2 PASS |
-| Immediate Generator | 14/14 PASS |
-| Control Unit | 26/26 PASS |
-| Branch Comparator | 13/13 PASS |
-| MUX 3:1 | 8/8 PASS |
-| Integración Cap. 2 (regresión) | INT-01 a INT-09: 9/9 PASS |
-| Integración Cap. 3 | 82/82 PASS |
-
-El programa `programs/capitulo3.s` prueba `beq`, `bne` y `bge` tomadas y no tomadas, valores negativos y límites (0x80000000 y 0x7FFFFFFF), `jal` con su retorno y la omisión de una instrucción, un bucle con desplazamiento negativo, `x0`, el reset y la ausencia de escrituras indebidas. El testbench tiene un límite de 100 ciclos.
-
-Las codificaciones se obtuvieron con GNU Binutils para RISC-V 2.35.2 y se revisaron a mano. El detalle está en el informe.
-
-## Enlaces de EDA Playground
-
-| Simulación | Enlace |
-|---|---|
-| **Integración Capítulo 3** | [Abrir](https://www.edaplayground.com/x/jVRY) |
-| Integración Capítulo 2 | [Abrir](https://edaplayground.com/x/wYH8) |
-| ALU | [Abrir](https://edaplayground.com/x/N9xm) |
-| Register File | [Abrir](https://edaplayground.com/x/YxXV) |
-| Immediate Generator | [Abrir](https://edaplayground.com/x/wYfw) |
-| MUX | [Abrir](https://edaplayground.com/x/i8md) |
-| Control Unit | [Abrir](https://edaplayground.com/x/TUw6) |
-
-## Cómo ejecutar la simulación
-
-### EDA Playground (Capítulo 3)
-
-1. Abrir el enlace de la integración del Capítulo 3 e iniciar sesión.
-2. Pulsar **Run**. Ya están cargados todos los módulos de `src/`, `capitulo3_tb.sv`, `program.hex` y `capitulo3.hex`.
-3. Al final de la salida debe aparecer `RESUMEN C3: total=82 PASS=82 FAIL=0` y `CAPITULO 3 PASS`.
-
-Para armarlo desde cero: SystemVerilog con Icarus Verilog 12, opciones `-Wall -g2012 -s capitulo3_tb`; poner todos los archivos de `src/` en el diseño y `testbench/capitulo3_tb.sv` como testbench; crear los archivos `program.hex` y `capitulo3.hex` con el contenido de `programs/`.
-
-### Local
-
-Desde la raíz del repositorio:
-
-```sh
-mkdir -p /tmp/samara-c3
-cp programs/program.hex programs/capitulo3.hex /tmp/samara-c3/
-iverilog -Wall -g2012 -s capitulo3_tb -o /tmp/samara-c3/capitulo3.vvp src/*.sv testbench/capitulo3_tb.sv
-(cd /tmp/samara-c3 && vvp capitulo3.vvp)
-```
-
-Para otro testbench, se cambia `capitulo3_tb` por su nombre (por ejemplo, `riscv_single_cycle_tb` para la regresión del Cap. 2).
-
-## Características del diseño
-
-- Reset síncrono activo en alto; solo reinicia el PC a 0x00000000.
-- Las memorias usan `A[7:2]` para elegir la palabra.
-- El banco de registros no tiene reset; `x0` siempre lee cero y no se puede escribir.
+El informe técnico, el diagrama del datapath y la matriz de pruebas de esa versión están en [docs/](docs/) ([informe.pdf](docs/informe/informe.pdf)). Las simulaciones de EDA Playground de la entrega final ([integración del Capítulo 3](https://www.edaplayground.com/x/jVRY)) corresponden a la versión del curso, no a esta extensión.

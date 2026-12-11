@@ -23,6 +23,7 @@
 // 22/10/2026  | Gabriel Fernández Hidalgo  | Primera versión
 // 23/10/2026  | Gabriel Fernández Hidalgo  | Implementación del default para evitar latches
 // 27/11/2026  | Gabriel Fernández Hidalgo  | Cap. 3: se agregan los formatos B (10) y J (11)
+// 10/12/2026  | Gabriel Fernández Hidalgo  | Códigos de formato movidos a riscv_pkg
 //
 // ============================================================
 
@@ -37,7 +38,9 @@
 // ImmExt       : Inmediato extendido a 32 bits.
 // ============================================================
 
-module imm_gen (
+module imm_gen
+    import riscv_pkg::*;
+(
     input  logic [31:0] Instr,
     input  logic [1:0]  ImmSrc,
     output logic [31:0] ImmExt
@@ -46,12 +49,6 @@ module imm_gen (
     // ========================================================
     // IMPLEMENTACIÓN DEL MÓDULO
     // ========================================================
-
-    // Códigos de formato de inmediato
-    localparam logic [1:0] IMM_I = 2'b00;
-    localparam logic [1:0] IMM_S = 2'b01;
-    localparam logic [1:0] IMM_B = 2'b10;
-    localparam logic [1:0] IMM_J = 2'b11;
 
     // Selección del formato y extensión de signo con Instr[31]
     always_comb begin

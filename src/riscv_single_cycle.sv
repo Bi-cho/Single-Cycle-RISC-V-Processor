@@ -23,6 +23,7 @@
 // 13/11/2026  | Ricardo García Aragón      | Primera versión (integración, declaracion de señales y conexiones)
 // 15/11/2026  | Ricardo García Aragón      | Segunda versión (corrección de errores y revisión de nombres de señales y archivos)
 // 30/11/2026  | Ricardo García Aragón      | Tercera versión: PCTarget, PCSrc, branch_comp, ResultSrc 2 bits y mux3to1
+// 10/12/2026  | Gabriel Fernández Hidalgo  | RV32I: ALU sin Zero (bifurcaciones solo por branch_comp)
 //
 // ============================================================
 
@@ -55,7 +56,6 @@ module riscv_single_cycle (
     logic [31:0] ImmExt;
     logic [31:0] SrcB;
     logic [31:0] ALUResult;
-    logic        Zero;
     logic [31:0] ReadData;
     logic [31:0] Result;
 
@@ -145,8 +145,7 @@ module riscv_single_cycle (
         .A          (SrcA),
         .B          (SrcB),
         .ALUControl (ALUControl),
-        .Result     (ALUResult),
-        .Zero       (Zero)
+        .Result     (ALUResult)
     );
 
     // Comparador de bifurcaciones

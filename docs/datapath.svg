@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 900" width="1320" height="900">
+<style>
+  .bg   { fill: #ffffff; }
+  .blk  { fill: #f1f5f9; stroke: #334155; stroke-width: 1.8; }
+  .bnew { fill: #ecfdf5; stroke: #047857; stroke-width: 1.8; }
+  .gate { fill: #eff6ff; stroke: #1d4ed8; stroke-width: 1.6; }
+  .wd   { fill: none; stroke: #1f2937; stroke-width: 1.6; stroke-linejoin: round; }
+  .wc   { fill: none; stroke: #2563eb; stroke-width: 1.4; stroke-linejoin: round; }
+  .bus  { stroke: #1f2937; stroke-width: 3.2; }
+  .clk  { fill: none; stroke: #334155; stroke-width: 1.4; }
+  .dotd { fill: #1f2937; }
+  .dotc { fill: #2563eb; }
+  text  { font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+  .ttl  { font-size: 14px; font-weight: 600; fill: #0f172a; }
+  .inst { font-family: Consolas, Menlo, monospace; font-size: 10px; fill: #64748b; }
+  .port { font-family: Consolas, Menlo, monospace; font-size: 10.5px; fill: #334155; }
+  .cport{ font-family: Consolas, Menlo, monospace; font-size: 10.5px; fill: #1d4ed8; }
+  .lbl  { font-family: Consolas, Menlo, monospace; font-size: 11px; fill: #1f2937; }
+  .clbl { font-family: Consolas, Menlo, monospace; font-size: 11px; fill: #1d4ed8; }
+  .note { font-family: Consolas, Menlo, monospace; font-size: 10.5px; fill: #1d4ed8; font-style: italic; }
+  .plus { font-size: 22px; font-weight: 600; fill: #0f172a; }
+  .head { font-size: 18px; font-weight: 700; fill: #0f172a; }
+  .sub  { font-size: 12px; fill: #475569; }
+  .leg  { font-size: 12px; fill: #334155; }
+</style>
+<defs>
+  <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,1 L10,5 L0,9 Z" fill="#1f2937"/></marker>
+  <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,1 L10,5 L0,9 Z" fill="#2563eb"/></marker>
+</defs>
+<rect class="bg" x="0" y="0" width="1320" height="900" rx="12"/>
+<text class="head" x="24" y="32">Datapath RV32I uniciclo</text>
+<text class="sub" x="24" y="50">riscv_single_cycle.sv · generado con tools/datapath_svg.py</text>
+<polygon class="blk" points="45,425 75,439 75,511 45,525"/>
+<text class="port" x="49" y="454" text-anchor="start">0</text>
+<text class="port" x="49" y="504" text-anchor="start">1</text>
+<text class="inst" x="60" y="543" text-anchor="middle">u_mux_pc</text>
+<polyline class="wd" points="75,475 120,475" marker-end="url(#ad)"/>
+<text class="lbl" x="97" y="468" text-anchor="middle">PCNext</text>
+<rect class="blk" x="120" y="435" width="70" height="80" rx="6"/>
+<text class="ttl" x="155.0" y="474.0" text-anchor="middle">PC</text>
+<text class="inst" x="155.0" y="490.0" text-anchor="middle">u_pc</text>
+<polyline class="clk" points="148,515 155,506 162,515"/>
+<text class="clbl" x="155" y="407" text-anchor="middle">reset</text>
+<polyline class="wc" points="155,413 155,435" marker-end="url(#ac)"/>
+<polyline class="wd" points="190,475 235,475" marker-end="url(#ad)"/>
+<text class="lbl" x="198" y="468" text-anchor="start">PC</text>
+<circle class="dotd" cx="215" cy="475" r="3.4"/>
+<polyline class="wd" points="215,475 215,710 880,710" marker-end="url(#ad)"/>
+<circle class="dotd" cx="215" cy="570" r="3.4"/>
+<polyline class="wd" points="215,570 250,570" marker-end="url(#ad)"/>
+<rect class="blk" x="235" y="415" width="115" height="120" rx="6"/>
+<text class="ttl" x="292.5" y="466.0" text-anchor="middle">Instruction</text>
+<text class="ttl" x="292.5" y="482.0" text-anchor="middle">Memory</text>
+<text class="inst" x="292.5" y="498.0" text-anchor="middle">u_imem</text>
+<text class="port" x="240" y="479" text-anchor="start">A</text>
+<text class="port" x="345" y="479" text-anchor="end">RD</text>
+<rect class="blk" x="250" y="555" width="60" height="70" rx="6"/>
+<text class="plus" x="280.0" y="597.0" text-anchor="middle">+</text>
+<polyline class="wd" points="232,610 250,610" marker-end="url(#ad)"/>
+<text class="lbl" x="228" y="614" text-anchor="end">4</text>
+<polyline class="wd" points="310,590 335,590 335,845 14,845 14,450 45,450" marker-end="url(#ad)"/>
+<circle class="dotd" cx="335" cy="845" r="3.4"/>
+<polyline class="wd" points="335,845 1205,845 1205,525 1230,525" marker-end="url(#ad)"/>
+<text class="lbl" x="345" y="838" text-anchor="start">PCPlus4</text>
+<polyline class="wd" points="350,475 395,475"/>
+<text class="lbl" x="356" y="468" text-anchor="start">Instr</text>
+<line class="bus" x1="395" y1="175" x2="395" y2="605"/>
+<circle class="dotd" cx="395" cy="175" r="3.4"/>
+<circle class="dotd" cx="395" cy="215" r="3.4"/>
+<circle class="dotd" cx="395" cy="255" r="3.4"/>
+<circle class="dotd" cx="395" cy="370" r="3.4"/>
+<circle class="dotd" cx="395" cy="410" r="3.4"/>
+<circle class="dotd" cx="395" cy="450" r="3.4"/>
+<circle class="dotd" cx="395" cy="475" r="3.4"/>
+<circle class="dotd" cx="395" cy="605" r="3.4"/>
+<polyline class="wd" points="395,175 460,175" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="170" text-anchor="start">[6:0]</text>
+<polyline class="wd" points="395,215 460,215" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="210" text-anchor="start">[14:12]</text>
+<polyline class="wd" points="395,255 460,255" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="250" text-anchor="start">[31:25]</text>
+<polyline class="wd" points="395,370 460,370" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="365" text-anchor="start">[19:15]</text>
+<polyline class="wd" points="395,410 460,410" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="405" text-anchor="start">[24:20]</text>
+<polyline class="wd" points="395,450 460,450" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="445" text-anchor="start">[11:7]</text>
+<polyline class="wd" points="395,605 470,605" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="600" text-anchor="start">[31:7]</text>
+<rect class="bnew" x="460" y="125" width="160" height="180" rx="6"/>
+<text class="ttl" x="540.0" y="220.0" text-anchor="middle"></text>
+<text class="ttl" x="468" y="283" text-anchor="start">Control Unit</text>
+<text class="inst" x="468" y="297" text-anchor="start">u_ctrl</text>
+<text class="port" x="465" y="179" text-anchor="start">op</text>
+<text class="port" x="465" y="219" text-anchor="start">funct3</text>
+<text class="port" x="465" y="259" text-anchor="start">funct7</text>
+<text class="cport" x="616" y="149" text-anchor="end">ResultSrc</text>
+<text class="cport" x="616" y="169" text-anchor="end">MemWrite</text>
+<text class="cport" x="616" y="189" text-anchor="end">Jump</text>
+<text class="cport" x="616" y="209" text-anchor="end">Branch</text>
+<text class="cport" x="616" y="229" text-anchor="end">ALUControl</text>
+<text class="cport" x="616" y="249" text-anchor="end">ALUSrc</text>
+<text class="cport" x="616" y="269" text-anchor="end">ImmSrc</text>
+<polyline class="wc" points="580,305 580,345" marker-end="url(#ac)"/>
+<text class="clbl" x="586" y="330" text-anchor="start">RegWrite</text>
+<polyline class="wc" points="620,145 1245,145 1245,392" marker-end="url(#ac)"/>
+<polyline class="wc" points="620,165 1130,165 1130,385" marker-end="url(#ac)"/>
+<polyline class="wc" points="620,185 1037,185" marker-end="url(#ac)"/>
+<polyline class="wc" points="620,205 970,205" marker-end="url(#ac)"/>
+<polyline class="wc" points="620,225 905,225 905,392" marker-end="url(#ac)"/>
+<polyline class="wc" points="620,245 820,245 820,447" marker-end="url(#ac)"/>
+<polyline class="wc" points="620,265 645,265 645,555 535,555 535,575" marker-end="url(#ac)"/>
+<path class="gate" d="M970,195 H984.0 A20.0,20.0 0 0 1 984.0,235 H970 Z"/>
+<path class="gate" d="M1035,170 Q1061.0,170 1075,197.5 Q1061.0,225 1035,225 Q1047.0,197.5 1035,170 Z"/>
+<polyline class="wc" points="1004,215 1042,215" marker-end="url(#ac)"/>
+<polyline class="wc" points="1075,197 1095,197 1095,60 60,60 60,432" marker-end="url(#ac)"/>
+<text class="note" x="700" y="54" text-anchor="middle">PCSrc = Jump | (Branch &amp; BranchCond)</text>
+<rect class="blk" x="460" y="345" width="160" height="180" rx="6"/>
+<text class="ttl" x="540.0" y="426.0" text-anchor="middle">Register</text>
+<text class="ttl" x="540.0" y="442.0" text-anchor="middle">File</text>
+<text class="inst" x="540.0" y="458.0" text-anchor="middle">u_rf</text>
+<polyline class="clk" points="533,525 540,516 547,525"/>
+<text class="port" x="465" y="374" text-anchor="start">A1</text>
+<text class="port" x="465" y="414" text-anchor="start">A2</text>
+<text class="port" x="465" y="454" text-anchor="start">A3</text>
+<text class="port" x="465" y="504" text-anchor="start">WD3</text>
+<text class="port" x="615" y="409" text-anchor="end">RD1</text>
+<text class="port" x="615" y="474" text-anchor="end">RD2</text>
+<rect class="blk" x="470" y="575" width="130" height="60" rx="6"/>
+<text class="ttl" x="535.0" y="604.0" text-anchor="middle">Imm Gen</text>
+<text class="inst" x="535.0" y="620.0" text-anchor="middle">u_imm</text>
+<polyline class="wd" points="620,405 870,405" marker-end="url(#ad)"/>
+<text class="lbl" x="680" y="398" text-anchor="start">SrcA</text>
+<circle class="dotd" cx="665" cy="405" r="3.4"/>
+<polyline class="wd" points="665,405 665,315 690,315" marker-end="url(#ad)"/>
+<polyline class="wd" points="620,470 805,470" marker-end="url(#ad)"/>
+<text class="lbl" x="668" y="463" text-anchor="start">WriteData</text>
+<circle class="dotd" cx="735" cy="470" r="3.4"/>
+<polyline class="wd" points="735,470 735,345" marker-end="url(#ad)"/>
+<polyline class="wd" points="735,470 735,580 1010,580 1010,510 1030,510" marker-end="url(#ad)"/>
+<rect class="bnew" x="690" y="285" width="90" height="60" rx="6"/>
+<text class="ttl" x="735.0" y="306.0" text-anchor="middle">Branch</text>
+<text class="ttl" x="735.0" y="322.0" text-anchor="middle">Comp</text>
+<text class="inst" x="735.0" y="338.0" text-anchor="middle">u_branch</text>
+<polyline class="wc" points="780,315 950,315 950,225 970,225" marker-end="url(#ac)"/>
+<text class="clbl" x="786" y="308" text-anchor="start">BranchCond</text>
+<polyline class="wd" points="762,269 762,285" marker-end="url(#ad)"/>
+<text class="lbl" x="757" y="277" text-anchor="end">[14:12]</text>
+<polyline class="wd" points="600,605 780,605"/>
+<text class="lbl" x="610" y="598" text-anchor="start">ImmExt</text>
+<circle class="dotd" cx="780" cy="605" r="3.4"/>
+<polyline class="wd" points="780,605 780,525 805,525" marker-end="url(#ad)"/>
+<polyline class="wd" points="780,605 780,670 880,670" marker-end="url(#ad)"/>
+<polygon class="blk" points="805,440 835,454 835,541 805,555"/>
+<text class="port" x="809" y="474" text-anchor="start">0</text>
+<text class="port" x="809" y="529" text-anchor="start">1</text>
+<polyline class="wd" points="835,497 852,497 852,515 870,515" marker-end="url(#ad)"/>
+<text class="lbl" x="840" y="533" text-anchor="start">SrcB</text>
+<polygon class="bnew" points="870,375 940,410 940,510 870,545 870,475 885,460 870,445"/>
+<text class="ttl" x="913" y="465" text-anchor="middle">ALU</text>
+<text class="inst" x="913" y="481" text-anchor="middle">u_alu</text>
+<rect class="blk" x="880" y="655" width="60" height="70" rx="6"/>
+<text class="plus" x="910.0" y="697.0" text-anchor="middle">+</text>
+<polyline class="wd" points="940,690 965,690 965,805 30,805 30,500 45,500" marker-end="url(#ad)"/>
+<text class="lbl" x="970" y="735" text-anchor="start">PCTarget</text>
+<polyline class="wd" points="940,460 1030,460" marker-end="url(#ad)"/>
+<text class="lbl" x="946" y="477" text-anchor="start">ALUResult</text>
+<circle class="dotd" cx="1000" cy="460" r="3.4"/>
+<polyline class="wd" points="1000,460 1000,360 1215,360 1215,415 1230,415" marker-end="url(#ad)"/>
+<rect class="blk" x="1030" y="385" width="140" height="150" rx="6"/>
+<text class="ttl" x="1100.0" y="451.0" text-anchor="middle">Data</text>
+<text class="ttl" x="1100.0" y="467.0" text-anchor="middle">Memory</text>
+<text class="inst" x="1100.0" y="483.0" text-anchor="middle">u_dmem</text>
+<polyline class="clk" points="1093,535 1100,526 1107,535"/>
+<text class="port" x="1035" y="464" text-anchor="start">A</text>
+<text class="port" x="1035" y="514" text-anchor="start">WD</text>
+<text class="port" x="1165" y="474" text-anchor="end">RD</text>
+<text class="cport" x="1130" y="398" text-anchor="middle">WE</text>
+<polyline class="wd" points="1170,470 1230,470" marker-end="url(#ad)"/>
+<text class="lbl" x="1175" y="463" text-anchor="start">ReadData</text>
+<polygon class="blk" points="1230,385 1260,399 1260,541 1230,555"/>
+<text class="port" x="1234" y="419" text-anchor="start">00</text>
+<text class="port" x="1234" y="474" text-anchor="start">01</text>
+<text class="port" x="1234" y="529" text-anchor="start">10</text>
+<text class="inst" x="1245" y="573" text-anchor="middle">u_mux_result</text>
+<polyline class="wd" points="1260,470 1285,470 1285,765 440,765 440,500 460,500" marker-end="url(#ad)"/>
+<text class="lbl" x="1264" y="463" text-anchor="start">Result</text>
+<line class="wd" x1="40" y1="875" x2="80" y2="875"/>
+<text class="leg" x="88" y="879">Datos</text>
+<line class="wc" x1="150" y1="875" x2="190" y2="875"/>
+<text class="leg" x="198" y="879">Control</text>
+<circle class="dotd" cx="275" cy="875" r="3.4"/>
+<text class="leg" x="285" y="879">Unión de cables (los cruces sin punto no se conectan)</text>
+<rect class="bnew" x="640" y="866" width="28" height="18" rx="4"/>
+<text class="leg" x="676" y="879">Bloque modificado en la extensión RV32I</text>
+</svg>

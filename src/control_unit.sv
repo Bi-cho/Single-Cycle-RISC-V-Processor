@@ -8,14 +8,19 @@
 //
 // Descripción:
 // Decodifica la instrucción actual (op, funct3 y funct7) y genera
-// las señales de control del datapath para las once instrucciones
-// soportadas: add, sub, and, or, addi, lw, sw (Cap. 2) y beq, bne,
-// bge, jal (Cap. 3, Grupo 2).
+// las señales de control del datapath. Está dividida en dos partes:
+//   - Decodificador de ALU: traduce funct3/funct7 a ALUControl para
+//     todas las operaciones aritmético-lógicas tipo R y tipo I, e
+//     indica si la combinación es válida.
+//   - Decodificador principal: elige las señales del datapath según
+//     el opcode.
+// Instrucciones soportadas: add, sub, sll, slt, sltu, xor, srl, sra,
+// or, and, addi, slti, sltiu, xori, ori, andi, slli, srli, srai, lw,
+// sw, beq, bne, blt, bge, bltu, bgeu, jal.
 // Usa decodificación completa: RegWrite, MemWrite, Branch y Jump solo
-// valen 1 cuando op + funct3 (+ funct7 en tipo R) coinciden exactamente
-// con una instrucción soportada. Cualquier otra combinación (por ejemplo
-// blt, bltu, bgeu o jalr) deja todas las salidas en 0, así no se
-// escriben registros ni memoria y el PC sigue en PC + 4.
+// valen 1 cuando la instrucción es válida. Cualquier otra combinación
+// deja todas las salidas en 0: no escribe registros ni memoria y el PC
+// sigue en PC + 4.
 //
 // Autor / Developer:
 // Nombre: Gabriel Fernández Hidalgo
@@ -29,6 +34,8 @@
 // 11/11/2026  | Gabriel Fernández Hidalgo  | Decodificación Tipo R: add, sub, and, or
 // 11/11/2026  | Gabriel Fernández Hidalgo  | Decodificación completa, se agregan casos addi, lw y sw
 // 27/11/2026  | Gabriel Fernández Hidalgo  | Cap. 3: beq, bne, bge y jal; salidas Branch y Jump; ResultSrc de 2 bits; ImmSrc B y J
+// 10/12/2026  | Gabriel Fernández Hidalgo  | RV32I: decodificador de ALU separado; todas las operaciones
+//             |                            | tipo R/I; blt, bltu, bgeu; constantes en riscv_pkg
 // ============================================================
 
 // ============================================================
@@ -46,15 +53,17 @@
 // ResultSrc    : Dato que se escribe en rd. 00 = ALUResult, 01 = ReadData,
 //                10 = PCPlus4 (retorno de jal).
 // ImmSrc       : Formato del inmediato. 00 = I, 01 = S, 10 = B, 11 = J.
-// ALUControl   : Operación de la ALU (códigos del Cap. 1).
-// Branch       : 1 = bifurcación condicional (beq, bne, bge). El top
-//                salta solo si además BranchCond = 1.
+// ALUControl   : Operación de la ALU (alu_op_e en riscv_pkg).
+// Branch       : 1 = bifurcación condicional. El top salta solo si
+//                además BranchCond = 1.
 // Jump         : 1 = salto incondicional (jal).
 //
 // En el top: PCSrc = Jump | (Branch & BranchCond).
 // ============================================================
 
-module control_unit (
+module control_unit
+    import riscv_pkg::*;
+(
     input  logic [6:0] op,
     input  logic [2:0] funct3,
     input  logic [6:0] funct7,
@@ -72,44 +81,49 @@ module control_unit (
     // IMPLEMENTACIÓN DEL MÓDULO
     // ========================================================
 
-    // Opcodes de las instrucciones soportadas
-    localparam logic [6:0] OP_RTYPE = 7'b0110011;  // add, sub, and, or
-    localparam logic [6:0] OP_ITYPE = 7'b0010011;  // addi
-    localparam logic [6:0] OP_LOAD  = 7'b0000011;  // lw
-    localparam logic [6:0] OP_STORE = 7'b0100011;  // sw
-    localparam logic [6:0] OP_BRANCH = 7'b1100011; // beq, bne, bge
-    localparam logic [6:0] OP_JAL    = 7'b1101111; // jal
+    // --------------------------------------------------------
+    // Decodificador de ALU (tipo R y tipo I aritméticas)
+    // --------------------------------------------------------
+    // Las dos comparten funct3; las diferencias son:
+    //   - En tipo R funct7 = 0100000 selecciona sub (f3=000) o sra (f3=101).
+    //   - En tipo I no existe subi: con f3=000 siempre es addi, sin mirar
+    //     Instr[31:25], que ahí son parte del inmediato.
+    //   - En slli/srli/srai, Instr[31:25] sí funciona como funct7
+    //     (imm[11:5]) y distingue srli de srai.
+    logic       is_rtype;
+    logic [3:0] alu_op;
+    logic       alu_valid;
 
-    // Valores de funct3
-    localparam logic [2:0] F3_ADD_SUB = 3'b000;    // add, sub, addi
-    localparam logic [2:0] F3_AND     = 3'b111;
-    localparam logic [2:0] F3_OR      = 3'b110;
-    localparam logic [2:0] F3_WORD    = 3'b010;    // lw, sw (palabra de 32 bits)
-    localparam logic [2:0] F3_BEQ     = 3'b000;
-    localparam logic [2:0] F3_BNE     = 3'b001;
-    localparam logic [2:0] F3_BGE     = 3'b101;
+    assign is_rtype = (op == OP_RTYPE);
 
-    // Valores de funct7 (solo tienen sentido en tipo R)
-    localparam logic [6:0] F7_NORMAL = 7'b0000000; // add, and, or
-    localparam logic [6:0] F7_SUB    = 7'b0100000; // sub
+    always_comb begin
+        case (funct3)
+            F3_ADD:  alu_op = (is_rtype && funct7 == F7_ALT) ? ALU_SUB : ALU_ADD;
+            F3_SLL:  alu_op = ALU_SLL;
+            F3_SLT:  alu_op = ALU_SLT;
+            F3_SLTU: alu_op = ALU_SLTU;
+            F3_XOR:  alu_op = ALU_XOR;
+            F3_SR:   alu_op = (funct7 == F7_ALT) ? ALU_SRA : ALU_SRL;
+            F3_OR:   alu_op = ALU_OR;
+            F3_AND:  alu_op = ALU_AND;
+            default: alu_op = ALU_ADD;
+        endcase
 
-    // Códigos de la ALU (deben coincidir con alu.sv)
-    localparam logic [3:0] ALU_ADD = 4'b0000;
-    localparam logic [3:0] ALU_SUB = 4'b0001;
-    localparam logic [3:0] ALU_AND = 4'b0010;
-    localparam logic [3:0] ALU_OR  = 4'b0011;
+        // Validez de funct7 (por ejemplo mul usa funct7 = 0000001 y no es RV32I)
+        if (is_rtype)
+            alu_valid = (funct7 == F7_NORMAL) ||
+                        (funct7 == F7_ALT && (funct3 == F3_ADD || funct3 == F3_SR));
+        else if (funct3 == F3_SLL)
+            alu_valid = (funct7 == F7_NORMAL);
+        else if (funct3 == F3_SR)
+            alu_valid = (funct7 == F7_NORMAL) || (funct7 == F7_ALT);
+        else
+            alu_valid = 1'b1;  // addi, slti, sltiu, xori, ori, andi: sin funct7
+    end
 
-    // Formatos de inmediato (deben coincidir con imm_gen.sv)
-    localparam logic [1:0] IMM_I = 2'b00;
-    localparam logic [1:0] IMM_S = 2'b01;
-    localparam logic [1:0] IMM_B = 2'b10;
-    localparam logic [1:0] IMM_J = 2'b11;
-
-    // Fuentes de Result 
-    localparam logic [1:0] RES_ALU = 2'b00;  // ALUResult
-    localparam logic [1:0] RES_MEM = 2'b01;  // ReadData
-    localparam logic [1:0] RES_PC4 = 2'b10;  // PCPlus4
-
+    // --------------------------------------------------------
+    // Decodificador principal
+    // --------------------------------------------------------
     always_comb begin
         // 1. Valores por defecto seguros (evita latches) y para
         // que una instrucción no soportada no escriba nada.
@@ -124,64 +138,38 @@ module control_unit (
 
         // 2. Decodificación por opcode
         case (op)
-            // Tipo R: add, sub, and, or  (rd = rs1 op rs2)
-            // ALUSrc 0
-            // Se revisa funct7, add y sub tienen el mismo funct3, solo los distingue funct7.
-            // ------------------------------------------------
+            // Tipo R: rd = rs1 op rs2
             OP_RTYPE: begin
-                if (funct3 == F3_ADD_SUB && funct7 == F7_NORMAL) begin
-                    RegWrite   = 1'b1;          // add
-                    ALUControl = ALU_ADD;
-                end
-                else if (funct3 == F3_ADD_SUB && funct7 == F7_SUB) begin
-                    RegWrite   = 1'b1;          // sub
-                    ALUControl = ALU_SUB;
-                end
-                else if (funct3 == F3_AND && funct7 == F7_NORMAL) begin
-                    RegWrite   = 1'b1;          // and
-                    ALUControl = ALU_AND;
-                end
-                else if (funct3 == F3_OR && funct7 == F7_NORMAL) begin
-                    RegWrite   = 1'b1;          // or
-                    ALUControl = ALU_OR;
-                end
-                else begin
-                    // xor, sll, slt, mul... no soportadas:
-                    // se quedan los valores por defecto (RegWrite = 0).
-                end
-            end
-            // Tipo I addi 
-            // NO se revisa funct7
-            OP_ITYPE: begin
-                if (funct3 == F3_ADD_SUB) begin
+                if (alu_valid) begin
                     RegWrite   = 1'b1;
-                    ALUSrc     = 1'b1;          // segundo operando = ImmExt
-                    ImmSrc     = IMM_I;
-                    ALUControl = ALU_ADD;
-                end
-                else begin
-                    // xori, slti, ori... no soportadas.
+                    ALUControl = alu_op;
                 end
             end
 
-            // lw 
-            // La ALU suma rs1 + imm para calcular la dirección, y ResultSrc = 01
-            // hace que rd reciba ReadData en vez de ALUResult.
+            // Tipo I aritméticas: rd = rs1 op imm
+            // En los desplazamientos la ALU usa solo ImmExt[4:0] (shamt).
+            OP_ITYPE: begin
+                if (alu_valid) begin
+                    RegWrite   = 1'b1;
+                    ALUSrc     = 1'b1;
+                    ImmSrc     = IMM_I;
+                    ALUControl = alu_op;
+                end
+            end
+
+            // lw: dirección = rs1 + imm, rd <- ReadData
             OP_LOAD: begin
                 if (funct3 == F3_WORD) begin
                     RegWrite   = 1'b1;
                     ALUSrc     = 1'b1;
-                    ImmSrc     = IMM_I;         // lw usa inmediato tipo I
-                    ResultSrc  = RES_MEM;       // rd <- ReadData
+                    ImmSrc     = IMM_I;
+                    ResultSrc  = RES_MEM;
                     ALUControl = ALU_ADD;
                 end
-                else begin
-                    // lb, lh, lbu, lhu no soportadas.
-                end
+                // lb, lh, lbu, lhu: pendientes (paso 5)
             end
-            // sw  
-            // RegWrite en 0 
-            // ResultSrc no importa se deja en 00.
+
+            // sw: dirección = rs1 + imm, Mem <- rs2
             OP_STORE: begin
                 if (funct3 == F3_WORD) begin
                     ALUSrc     = 1'b1;
@@ -189,40 +177,31 @@ module control_unit (
                     MemWrite   = 1'b1;
                     ALUControl = ALU_ADD;
                 end
-                else begin
-                    // sb, sh no soportadas: MemWrite queda en 0.
-                end
+                // sb, sh: pendientes (paso 5)
             end
 
-            // Bifurcaciones: beq, bne, bge (tipo B)
-            // No escriben registros ni memoria. La condición la evalúa
-            // branch_comp; aquí solo se avisa que es una bifurcación.
-            // Se revisa funct3: blt (100), bltu (110), bgeu (111) 
-            // ALUSrc, ResultSrc y ALUControl no importan: quedan en default.
+            // Bifurcaciones: la condición la evalúa branch_comp.
+            // f3 = 010 y 011 están reservados.
             OP_BRANCH: begin
-                if (funct3 == F3_BEQ || funct3 == F3_BNE || funct3 == F3_BGE) begin
-                    Branch     = 1'b1;
-                    ImmSrc     = IMM_B;
-                end
-                else begin
-                    // blt, bltu, bgeu no soportadas.
+                if (funct3 != 3'b010 && funct3 != 3'b011) begin
+                    Branch = 1'b1;
+                    ImmSrc = IMM_B;
                 end
             end
 
-            // jal (tipo J)
-            // rd <- PC + 4 y PC <- PC + imm. No tiene funct3: esos bits
-            // son parte del inmediato, por eso solo se mira el opcode.
+            // jal: rd <- PC + 4, PC <- PC + imm. No tiene funct3: esos
+            // bits son parte del inmediato, por eso solo se mira el opcode.
             OP_JAL: begin
-                RegWrite   = 1'b1;
-                ImmSrc     = IMM_J;
-                ResultSrc  = RES_PC4;           // rd <- PCPlus4
-                Jump       = 1'b1;
+                RegWrite  = 1'b1;
+                ImmSrc    = IMM_J;
+                ResultSrc = RES_PC4;
+                Jump      = 1'b1;
             end
 
             default: begin
-                // Opcode no soportado (incluye jalr, 1100111)
+                // Opcode no soportado todavía: jalr, lui, auipc, fence,
+                // ecall/ebreak (pasos 3, 4 y 6).
             end
-
         endcase
     end
 
