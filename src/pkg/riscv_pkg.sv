@@ -16,6 +16,8 @@
 // Fecha       | Autor                      | Descripción
 // ------------------------------------------------------------
 // 10/12/2026  | Gabriel Fernández Hidalgo  | Primera versión (ALU RV32I completa)
+// 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 3: IMM_U (ImmSrc de 3 bits) y srca_e
+// 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 4: F3_JALR y pc_src_e
 // ============================================================
 
 package riscv_pkg;
@@ -58,6 +60,9 @@ package riscv_pkg;
     // funct3 de accesos a memoria
     localparam logic [2:0] F3_WORD = 3'b010; // lw, sw
 
+    // funct3 de jalr (el único valor válido)
+    localparam logic [2:0] F3_JALR = 3'b000;
+
     // --------------------------------------------------------
     // funct7
     // --------------------------------------------------------
@@ -84,12 +89,22 @@ package riscv_pkg;
     // --------------------------------------------------------
     // ImmSrc: formato del inmediato
     // --------------------------------------------------------
-    typedef enum logic [1:0] {
-        IMM_I = 2'b00,
-        IMM_S = 2'b01,
-        IMM_B = 2'b10,
-        IMM_J = 2'b11
+    typedef enum logic [2:0] {
+        IMM_I = 3'b000,
+        IMM_S = 3'b001,
+        IMM_B = 3'b010,
+        IMM_J = 3'b011,
+        IMM_U = 3'b100   // lui, auipc
     } imm_src_e;
+
+    // --------------------------------------------------------
+    // ALUSrcA: primer operando de la ALU
+    // --------------------------------------------------------
+    typedef enum logic [1:0] {
+        SRCA_RS1  = 2'b00, // RD1 (caso normal)
+        SRCA_PC   = 2'b01, // PC   (auipc: PC + imm)
+        SRCA_ZERO = 2'b10  // 0    (lui:   0 + imm)
+    } srca_e;
 
     // --------------------------------------------------------
     // ResultSrc: dato que se escribe en rd
@@ -99,5 +114,14 @@ package riscv_pkg;
         RES_MEM = 2'b01, // ReadData
         RES_PC4 = 2'b10  // PCPlus4 (jal)
     } result_src_e;
+
+    // --------------------------------------------------------
+    // PCSrc: siguiente PC (lo calcula el top)
+    // --------------------------------------------------------
+    typedef enum logic [1:0] {
+        PC_PLUS4  = 2'b00, // PC + 4
+        PC_TARGET = 2'b01, // PC + ImmExt (bifurcación tomada, jal)
+        PC_JALR   = 2'b10  // (rs1 + imm) & ~1 = {ALUResult[31:1], 1'b0}
+    } pc_src_e;
 
 endpackage

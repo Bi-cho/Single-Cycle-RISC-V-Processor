@@ -6,12 +6,12 @@ Uso:
 
 Cada bloque y cada señal corresponde a una instancia o net de
 src/riscv_single_cycle.sv. Al cambiar el datapath (por ejemplo al agregar
-lui/auipc o jalr) se edita la sección DIAGRAMA y se vuelve a generar.
+los loads y stores de byte) se edita la sección DIAGRAMA y se vuelve a generar.
 """
 
 import os
 
-W, H = 1320, 900
+W, H = 1320, 940
 OY = 85                      # desplazamiento vertical del diagrama (deja sitio al título)
 out = []
 
@@ -79,8 +79,8 @@ def or_gate(x, y, w=40, h=40):
 # ---------------------------------------------------------------- DIAGRAMA
 def diagrama():
     # --- MUX del siguiente PC ---
-    mux(45, 340, 75, 440, [(365, "0"), (415, "1")])
-    text(60, 458, "u_mux_pc", "inst", "middle")
+    mux(45, 320, 75, 460, [(345, "00"), (390, "01"), (435, "10")], new=True)
+    text(60, 478, "u_mux_pc", "inst", "middle")
     wire([(75, 390), (120, 390)])
     text(97, 383, "PCNext", "lbl", "middle")
 
@@ -107,7 +107,7 @@ def diagrama():
     adder(250, 470, 310, 540)
     wire([(232, 525), (250, 525)])
     text(228, 529, "4", "lbl", "end")
-    wire([(310, 505), (335, 505), (335, 760), (14, 760), (14, 365), (45, 365)])
+    wire([(310, 505), (335, 505), (335, 760), (14, 760), (14, 345), (45, 345)])
     dot(335, 760)
     wire([(335, 760), (1205, 760), (1205, 440), (1230, 440)])
     text(345, 753, "PCPlus4", "lbl")
@@ -133,26 +133,33 @@ def diagrama():
     text(468, 212, "u_ctrl", "inst")
     for y, s in ((90, "op"), (130, "funct3"), (170, "funct7")):
         text(465, y + 4, s, "port")
-    for y, s in ((60, "ResultSrc"), (80, "MemWrite"), (100, "Jump"), (120, "Branch"),
-                 (140, "ALUControl"), (160, "ALUSrc"), (180, "ImmSrc")):
+    for y, s in ((56, "ResultSrc"), (74, "MemWrite"), (92, "Jalr"), (110, "Jump"), (128, "Branch"),
+                 (146, "ALUControl"), (164, "ALUSrc"), (182, "ALUSrcA"), (200, "ImmSrc")):
         text(616, y + 4, s, "cport", "end")
     wire([(580, 220), (580, 260)], "c")                         # RegWrite
     text(586, 245, "RegWrite", "clbl")
 
-    wire([(620, 60), (1245, 60), (1245, 307)], "c")             # ResultSrc
-    wire([(620, 80), (1130, 80), (1130, 300)], "c")             # MemWrite
-    wire([(620, 100), (1037, 100)], "c")                        # Jump -> OR
-    wire([(620, 120), (970, 120)], "c")                         # Branch -> AND
-    wire([(620, 140), (905, 140), (905, 307)], "c")             # ALUControl
-    wire([(620, 160), (820, 160), (820, 362)], "c")             # ALUSrc
-    wire([(620, 180), (645, 180), (645, 470), (535, 470), (535, 490)], "c")  # ImmSrc
+    wire([(620, 56), (1245, 56), (1245, 307)], "c")             # ResultSrc
+    wire([(620, 74), (1130, 74), (1130, 300)], "c")             # MemWrite
+    wire([(620, 92), (1100, 92)], "c")                          # Jalr -> PCSrc[1]
+    wire([(620, 110), (1039, 110)], "c")                        # Jump -> OR
+    wire([(620, 128), (970, 128)], "c")                         # Branch -> AND
+    wire([(620, 146), (905, 146), (905, 307)], "c")             # ALUControl
+    wire([(620, 164), (850, 164), (850, 352), (820, 352), (820, 362)], "c")  # ALUSrc
+    wire([(620, 182), (820, 182), (820, 269)], "c")             # ALUSrcA
+    wire([(620, 200), (645, 200), (645, 470), (535, 470), (535, 490)], "c")  # ImmSrc
 
     # --- Lógica de PCSrc ---
-    and_gate(970, 110)
-    or_gate(1035, 85, h=55)
-    wire([(1004, 130), (1042, 130)], "c")
-    wire([(1075, 112), (1095, 112), (1095, -25), (60, -25), (60, 347)], "c")
-    text(700, -31, "PCSrc = Jump | (Branch &amp; BranchCond)", "note", "middle")
+    and_gate(970, 118)
+    or_gate(1035, 100, h=55)
+    wire([(1004, 138), (1044, 138)], "c")
+    wire([(1075, 127), (1100, 127)], "c")                       # PCSrc[0]
+    out.append(f'<rect class="gate" x="1100" y="{84 + OY}" width="8" height="52" rx="2"/>')
+    wire([(1104, 84), (1104, -25), (60, -25), (60, 327)], "c", width=2.6)
+    text(1112, 100, "[1]", "clbl")
+    text(1112, 131, "[0]", "clbl")
+    text(66, -6, "PCSrc", "clbl")
+    text(600, -31, "PCSrc = {Jalr, Jump | (Branch &amp; BranchCond)}", "note", "middle")
 
     # --- Banco de registros ---
     block(460, 260, 620, 440, "Register\nFile", "u_rf")
@@ -163,11 +170,11 @@ def diagrama():
     text(615, 389, "RD2", "port", "end")
 
     # --- Generador de inmediatos ---
-    block(470, 490, 600, 550, "Imm Gen", "u_imm")
+    block(470, 490, 600, 550, "Imm Gen", "u_imm", new=True)
 
-    # --- SrcA / WriteData ---
-    wire([(620, 320), (870, 320)])
-    text(680, 313, "SrcA", "lbl")
+    # --- RD1 / WriteData ---
+    wire([(620, 320), (785, 320), (785, 285), (805, 285)])
+    text(680, 313, "RD1", "lbl")
     dot(665, 320)
     wire([(665, 320), (665, 230), (690, 230)])
     wire([(620, 385), (805, 385)])
@@ -178,9 +185,9 @@ def diagrama():
 
     # --- Comparador de bifurcaciones ---
     block(690, 200, 780, 260, "Branch\nComp", "u_branch", new=True)
-    wire([(780, 230), (950, 230), (950, 140), (970, 140)], "c")
+    wire([(780, 230), (950, 230), (950, 148), (970, 148)], "c")
     text(786, 223, "BranchCond", "clbl")
-    wire([(762, 184), (762, 200)])
+    wire([(762, 187), (762, 200)])
     text(757, 192, "[14:12]", "lbl", "end")
 
     # --- ImmExt ---
@@ -189,6 +196,16 @@ def diagrama():
     dot(780, 520)
     wire([(780, 520), (780, 440), (805, 440)])
     wire([(780, 520), (780, 585), (880, 585)])
+
+    # --- MUX SrcA: 00 = RD1, 01 = PC (auipc), 10 = 0 (lui) ---
+    mux(805, 262, 835, 348, [(285, "00"), (310, "01"), (335, "10")], new=True)
+    dot(795, 625)
+    wire([(795, 625), (795, 310), (805, 310)])
+    text(800, 560, "PC", "lbl")
+    wire([(772, 335), (805, 335)])
+    text(768, 339, "0", "lbl", "end")
+    wire([(835, 305), (870, 305)])
+    text(874, 284, "SrcA", "lbl")
 
     # --- MUX SrcB ---
     mux(805, 355, 835, 470, [(385, "0"), (440, "1")])
@@ -203,14 +220,17 @@ def diagrama():
 
     # --- PCTarget ---
     adder(880, 570, 940, 640)
-    wire([(940, 605), (965, 605), (965, 720), (30, 720), (30, 415), (45, 415)])
-    text(970, 650, "PCTarget", "lbl")
+    wire([(940, 605), (965, 605), (965, 720), (30, 720), (30, 390), (45, 390)])
+    text(960, 655, "PCTarget", "lbl", "end")
 
     # --- ALUResult ---
     wire([(940, 375), (1030, 375)])
-    text(946, 392, "ALUResult", "lbl")
-    dot(1000, 375)
-    wire([(1000, 375), (1000, 275), (1215, 275), (1215, 330), (1230, 330)])
+    text(942, 368, "ALUResult", "lbl")
+    dot(1006, 375)
+    wire([(1006, 375), (1006, 275), (1215, 275), (1215, 330), (1230, 330)])
+    dot(990, 375)
+    wire([(990, 375), (990, 800), (22, 800), (22, 435), (45, 435)])
+    text(500, 793, "JalrTarget = {ALUResult[31:1], 1'b0}", "lbl")
 
     # --- Memoria de datos ---
     block(1030, 300, 1170, 450, "Data\nMemory", "u_dmem")
@@ -270,7 +290,7 @@ def leyenda(y):
 
 def main():
     diagrama()
-    leyenda(790)
+    leyenda(828)
     body = "\n".join(out)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">
 <style>{STYLE}</style>

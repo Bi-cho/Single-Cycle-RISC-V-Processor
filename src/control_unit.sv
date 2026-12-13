@@ -16,7 +16,7 @@
 //     el opcode.
 // Instrucciones soportadas: add, sub, sll, slt, sltu, xor, srl, sra,
 // or, and, addi, slti, sltiu, xori, ori, andi, slli, srli, srai, lw,
-// sw, beq, bne, blt, bge, bltu, bgeu, jal.
+// sw, beq, bne, blt, bge, bltu, bgeu, jal, jalr, lui, auipc.
 // Usa decodificación completa: RegWrite, MemWrite, Branch y Jump solo
 // valen 1 cuando la instrucción es válida. Cualquier otra combinación
 // deja todas las salidas en 0: no escribe registros ni memoria y el PC
@@ -36,6 +36,8 @@
 // 27/11/2026  | Gabriel Fernández Hidalgo  | Cap. 3: beq, bne, bge y jal; salidas Branch y Jump; ResultSrc de 2 bits; ImmSrc B y J
 // 10/12/2026  | Gabriel Fernández Hidalgo  | RV32I: decodificador de ALU separado; todas las operaciones
 //             |                            | tipo R/I; blt, bltu, bgeu; constantes en riscv_pkg
+// 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 3: lui y auipc; salida ALUSrcA; ImmSrc de 3 bits
+// 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 4: jalr; salida Jalr
 // ============================================================
 
 // ============================================================
@@ -48,17 +50,23 @@
 // SALIDAS
 // ------------------------------------------------------------
 // RegWrite     : 1 = escribe Result en el registro rd.
+// ALUSrcA      : Primer operando de la ALU. 00 = RD1, 01 = PC (auipc),
+//                10 = 0 (lui).
 // ALUSrc       : Segundo operando de la ALU. 0 = RD2, 1 = ImmExt.
 // MemWrite     : 1 = escribe WriteData en la memoria de datos.
 // ResultSrc    : Dato que se escribe en rd. 00 = ALUResult, 01 = ReadData,
-//                10 = PCPlus4 (retorno de jal).
-// ImmSrc       : Formato del inmediato. 00 = I, 01 = S, 10 = B, 11 = J.
+//                10 = PCPlus4 (enlace de jal y jalr).
+// ImmSrc       : Formato del inmediato. 000 = I, 001 = S, 010 = B,
+//                011 = J, 100 = U.
 // ALUControl   : Operación de la ALU (alu_op_e en riscv_pkg).
 // Branch       : 1 = bifurcación condicional. El top salta solo si
 //                además BranchCond = 1.
-// Jump         : 1 = salto incondicional (jal).
+// Jump         : 1 = salto incondicional relativo al PC (jal).
+// Jalr         : 1 = salto incondicional a rs1 + imm (jalr). El top
+//                toma {ALUResult[31:1], 1'b0} como siguiente PC.
 //
-// En el top: PCSrc = Jump | (Branch & BranchCond).
+// En el top: PCSrc = {Jalr, Jump | (Branch & BranchCond)}. Jalr nunca
+// vale 1 junto con Jump o Branch.
 // ============================================================
 
 module control_unit
@@ -68,13 +76,15 @@ module control_unit
     input  logic [2:0] funct3,
     input  logic [6:0] funct7,
     output logic       RegWrite,
+    output logic [1:0] ALUSrcA,
     output logic       ALUSrc,
     output logic       MemWrite,
     output logic [1:0] ResultSrc,
-    output logic [1:0] ImmSrc,
+    output logic [2:0] ImmSrc,
     output logic [3:0] ALUControl,
     output logic       Branch,
-    output logic       Jump
+    output logic       Jump,
+    output logic       Jalr
 );
 
     // ========================================================
@@ -128,6 +138,7 @@ module control_unit
         // 1. Valores por defecto seguros (evita latches) y para
         // que una instrucción no soportada no escriba nada.
         RegWrite   = 1'b0;
+        ALUSrcA    = SRCA_RS1;
         ALUSrc     = 1'b0;
         MemWrite   = 1'b0;
         ResultSrc  = RES_ALU;
@@ -135,6 +146,7 @@ module control_unit
         ALUControl = ALU_ADD;
         Branch     = 1'b0;
         Jump       = 1'b0;
+        Jalr       = 1'b0;
 
         // 2. Decodificación por opcode
         case (op)
@@ -198,9 +210,40 @@ module control_unit
                 Jump      = 1'b1;
             end
 
+            // jalr: rd <- PC + 4, PC <- (rs1 + imm) & ~1.
+            // La ALU calcula rs1 + imm igual que addi; el top limpia el bit 0.
+            OP_JALR: begin
+                if (funct3 == F3_JALR) begin
+                    RegWrite   = 1'b1;
+                    ALUSrc     = 1'b1;
+                    ImmSrc     = IMM_I;
+                    ResultSrc  = RES_PC4;
+                    ALUControl = ALU_ADD;
+                    Jalr       = 1'b1;
+                end
+            end
+
+            // lui: rd <- 0 + (imm << 12). La ALU suma con SrcA = 0;
+            // Instr[19:15] es parte del inmediato, no rs1.
+            OP_LUI: begin
+                RegWrite   = 1'b1;
+                ALUSrcA    = SRCA_ZERO;
+                ALUSrc     = 1'b1;
+                ImmSrc     = IMM_U;
+                ALUControl = ALU_ADD;
+            end
+
+            // auipc: rd <- PC + (imm << 12)
+            OP_AUIPC: begin
+                RegWrite   = 1'b1;
+                ALUSrcA    = SRCA_PC;
+                ALUSrc     = 1'b1;
+                ImmSrc     = IMM_U;
+                ALUControl = ALU_ADD;
+            end
+
             default: begin
-                // Opcode no soportado todavía: jalr, lui, auipc, fence,
-                // ecall/ebreak (pasos 3, 4 y 6).
+                // Opcode no soportado todavía: fence, ecall/ebreak (paso 6).
             end
         endcase
     end

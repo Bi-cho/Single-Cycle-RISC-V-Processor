@@ -6,26 +6,23 @@ Es una continuación personal del proyecto final del curso EL-3310 Diseño de Si
 
 ## Estado
 
-**28 de 40 instrucciones de RV32I.**
+**31 de 40 instrucciones de RV32I.**
 
 | Grupo | Instrucciones | Estado |
 |---|---|---|
 | Tipo R | `add sub sll slt sltu xor srl sra or and` | ✅ |
 | Tipo I aritméticas | `addi slti sltiu xori ori andi slli srli srai` | ✅ |
 | Bifurcaciones | `beq bne blt bge bltu bgeu` | ✅ |
-| Saltos | `jal` | ✅ |
-| | `jalr` | ⏳ |
+| Saltos | `jal jalr` | ✅ |
 | Memoria | `lw sw` | ✅ |
 | | `lb lh lbu lhu sb sh` | ⏳ |
-| Tipo U | `lui auipc` | ⏳ |
+| Tipo U | `lui auipc` | ✅ |
 | Sistema | `fence ecall ebreak` | ⏳ |
 
 Orden de trabajo para lo que falta:
 
-1. `lui`, `auipc`: formato U en `imm_gen` y un mux para el primer operando de la ALU (rs1, PC o 0).
-2. `jalr`: mux de 3 entradas para el siguiente PC (PC+4, PC+imm, (rs1+imm) & ~1).
-3. Loads y stores de byte y halfword: byte enables al escribir y extensión de signo o de ceros al leer en `data_mem`.
-4. `fence` como NOP; `ecall` y `ebreak` activan una señal `Halt` que detiene la simulación.
+1. Loads y stores de byte y halfword: byte enables al escribir y extensión de signo o de ceros al leer en `data_mem`.
+2. `fence` como NOP; `ecall` y `ebreak` activan una señal `Halt` que detiene la simulación.
 
 Después de RV32I, el siguiente paso natural es la extensión **RV32M** (`mul`, `div`, `rem` y sus variantes).
 
@@ -36,8 +33,10 @@ Después de RV32I, el siguiente paso natural es la extensión **RV32M** (`mul`, 
 Es el datapath uniciclo clásico (Harris & Harris), con algunas decisiones propias:
 
 - **Bifurcaciones con un comparador dedicado.** `branch_comp` evalúa las seis condiciones directamente sobre rs1 y rs2. La ALU no genera banderas (no hay `Zero`), así que la condición de salto no depende de qué operación esté calculando la ALU.
+- **`lui` y `auipc` pasan por la ALU.** Un mux antes de la ALU elige el primer operando (`ALUSrcA`: rs1, PC o 0), así que `lui` calcula 0 + imm y `auipc` calcula PC + imm con la misma suma de siempre. El mux de `Result` no crece y `branch_comp` sigue leyendo rs1 directamente.
+- **`jalr` también usa la ALU.** La ALU calcula rs1 + imm como en un `addi`, y el siguiente PC es `{ALUResult[31:1], 1'b0}`. El mux del PC tiene 3 entradas y `PCSrc = {Jalr, Jump | (Branch & BranchCond)}`: la unidad de control nunca activa `Jalr` junto con `Jump` o `Branch`, así que no hace falta lógica de prioridad. El enlace (PC + 4) usa la misma ruta que `jal`.
 - **Control en dos partes.** Un decodificador principal por opcode y un decodificador de ALU que comparten las instrucciones tipo R y tipo I. En tipo I, `Instr[31:25]` solo se interpreta como funct7 en `slli`, `srli` y `srai`; en el resto es inmediato, así que un `addi` nunca se confunde con `sub`.
-- **Constantes en un paquete.** Opcodes, funct3/funct7 y los códigos internos (`ALUControl`, `ImmSrc`, `ResultSrc`) están definidos una sola vez en `src/pkg/riscv_pkg.sv`.
+- **Constantes en un paquete.** Opcodes, funct3/funct7 y los códigos internos (`ALUControl`, `ALUSrcA`, `ImmSrc`, `ResultSrc`, `PCSrc`) están definidos una sola vez en `src/pkg/riscv_pkg.sv`.
 - **Decodificación completa.** Una instrucción inválida o todavía no implementada no escribe registros ni memoria, y el PC avanza a PC + 4.
 - **Memorias.** La memoria de instrucciones y la de datos están separadas, con 64 palabras cada una. Se indexan con `A[7:2]`, así que las direcciones se repiten cada 256 bytes.
 - **Reset.** Es síncrono y activo en alto, y solo reinicia el PC a `0x00000000`. El banco de registros no tiene reset; `x0` siempre lee cero.
@@ -51,7 +50,7 @@ src/
 ├── control_unit.sv         Decodificador principal + decodificador de ALU
 ├── alu.sv                  10 operaciones de RV32I
 ├── branch_comp.sv          Condición de las 6 bifurcaciones
-├── imm_gen.sv              Inmediatos I, S, B, J
+├── imm_gen.sv              Inmediatos I, S, B, J, U
 ├── register_file.sv        32 x 32 bits, x0 = 0
 ├── program_counter.sv      PC con reset síncrono
 ├── instr_mem.sv            Memoria de instrucciones
@@ -95,9 +94,11 @@ Resultados actuales (Icarus Verilog 12):
 |---|---|
 | `alu_tb` | 2026/2026 |
 | `branch_comp_tb` | 28/28 |
-| `control_unit_tb` | 52/52 |
+| `control_unit_tb` | 56/56 |
 | `rv32i_tb` con `rv32i_alu_branch` | 95/95 |
-| `imm_gen_tb`, `register_file_tb`, `mux_tb`, `mux3to1_tb` | PASS |
+| `rv32i_tb` con `rv32i_lui_auipc` | 95/95 |
+| `rv32i_tb` con `rv32i_jalr` | 95/95 |
+| `imm_gen_tb` (18 casos), `register_file_tb`, `mux_tb`, `mux3to1_tb` | PASS |
 | `riscv_single_cycle_tb`, `capitulo3_tb` (curso) | PASS |
 
 ## Cómo correrlo
