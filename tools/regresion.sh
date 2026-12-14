@@ -6,6 +6,9 @@
 #    con tools/rvasm.py y tools/rvref.py.
 # 2. Compila y ejecuta cada testbench; un TB falla si imprime FAIL o
 #    termina con $fatal.
+# 3. Corre las pruebas oficiales rv32ui (programs/riscv-tests, generadas
+#    con tools/riscv-tests/build.sh). fence_i y ma_data son fallos
+#    esperados (XFAIL): Zifencei y accesos desalineados no se soportan.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -43,6 +46,33 @@ for s in programs/rv32i_*.s; do
     b=$(basename "${s%.s}")
     run rv32i_tb "+PROG=$b.hex" "+REGS=${b}_regs.hex" "+MEM=${b}_mem.hex"
 done
+
+# ---- riscv-tests rv32ui ----
+XFAIL="fence_i ma_data"
+if ls programs/riscv-tests/*.imem.hex >/dev/null 2>&1; then
+    cp programs/riscv-tests/*.hex "$OUT"/
+    if iverilog -Wall -g2012 -s riscv_tests_tb -o "$OUT/riscv_tests_tb.vvp" $SRC \
+            testbench/riscv_tests_tb.sv >"$OUT/riscv_tests_tb.log" 2>&1; then
+        for f in programs/riscv-tests/*.imem.hex; do
+            t=$(basename "${f%.imem.hex}")
+            log="$OUT/$t.log"
+            esperado=PASS
+            for x in $XFAIL; do [ "$t" = "rv32ui-$x" ] && esperado=XFAIL; done
+            if (cd "$OUT" && vvp -n riscv_tests_tb.vvp "+IMEM=$t.imem.hex" "+DMEM=$t.dmem.hex") >"$log" 2>&1 &&
+               grep -q " PASS" "$log"; then r=PASS; else r=FAIL; fi
+            if [ "$esperado" = XFAIL ]; then
+                [ "$r" = FAIL ] && echo "XFAIL $t   ($(grep -m1 -E 'FAIL|TIMEOUT' "$log" | sed 's/^[^ ]* //'))" \
+                                || echo "XPASS $t"
+            elif [ "$r" = PASS ]; then
+                ok=$((ok + 1)); echo "PASS  $t"
+            else
+                bad=$((bad + 1)); echo "FAIL  $t   (ver $log)"
+            fi
+        done
+    else
+        bad=$((bad + 1)); echo "FAIL  riscv_tests_tb no compila (ver $OUT/riscv_tests_tb.log)"
+    fi
+fi
 
 echo "Regresión: $ok PASS, $bad FAIL"
 [ "$bad" -eq 0 ]

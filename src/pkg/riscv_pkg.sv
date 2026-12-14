@@ -18,6 +18,7 @@
 // 10/12/2026  | Gabriel Fernández Hidalgo  | Primera versión (ALU RV32I completa)
 // 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 3: IMM_U (ImmSrc de 3 bits) y srca_e
 // 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 4: F3_JALR y pc_src_e
+// 13/12/2026  | Gabriel Fernández Hidalgo  | Pasos 5 y 6: funct3 de loads/stores, fence y sistema
 // ============================================================
 
 package riscv_pkg;
@@ -58,7 +59,15 @@ package riscv_pkg;
     localparam logic [2:0] F3_BGEU = 3'b111;
 
     // funct3 de accesos a memoria
+    localparam logic [2:0] F3_LB   = 3'b000; // lb, sb
+    localparam logic [2:0] F3_LH   = 3'b001; // lh, sh
     localparam logic [2:0] F3_WORD = 3'b010; // lw, sw
+    localparam logic [2:0] F3_LBU  = 3'b100; // lbu
+    localparam logic [2:0] F3_LHU  = 3'b101; // lhu
+
+    // funct3 de fence y de ecall/ebreak
+    localparam logic [2:0] F3_FENCE = 3'b000;
+    localparam logic [2:0] F3_PRIV  = 3'b000; // ecall, ebreak (SYSTEM sin CSR)
 
     // funct3 de jalr (el único valor válido)
     localparam logic [2:0] F3_JALR = 3'b000;

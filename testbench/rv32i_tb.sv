@@ -76,7 +76,8 @@ module rv32i_tb;
         @(posedge clk); #1;
         reset = 0;
 
-        // Ejecutar hasta que el PC no cambie entre dos ciclos
+        // Ejecutar hasta que el PC no cambie entre dos ciclos (bucle final
+        // o Halt por ecall/ebreak)
         do begin
             pc_anterior = dut.PC;
             @(posedge clk); #1;
@@ -84,7 +85,8 @@ module rv32i_tb;
             if (ciclos >= max_ciclos)
                 $fatal(1, "TIMEOUT: %0d ciclos sin llegar al bucle final (PC=%08h)", ciclos, dut.PC);
         end while (dut.PC !== pc_anterior);
-        $display("Bucle final en PC=%08h después de %0d ciclos", dut.PC, ciclos);
+        $display("Fin en PC=%08h después de %0d ciclos (%s)", dut.PC, ciclos,
+                 dut.Halt ? "Halt: ecall/ebreak" : "bucle final");
 
         // Comparar estado final
         for (int r = 1; r < 32; r++)

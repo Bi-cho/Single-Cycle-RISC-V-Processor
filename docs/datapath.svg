@@ -39,12 +39,12 @@
 <text class="inst" x="60" y="563" text-anchor="middle">u_mux_pc</text>
 <polyline class="wd" points="75,475 120,475" marker-end="url(#ad)"/>
 <text class="lbl" x="97" y="468" text-anchor="middle">PCNext</text>
-<rect class="blk" x="120" y="435" width="70" height="80" rx="6"/>
+<rect class="bnew" x="120" y="435" width="70" height="80" rx="6"/>
 <text class="ttl" x="155.0" y="474.0" text-anchor="middle">PC</text>
 <text class="inst" x="155.0" y="490.0" text-anchor="middle">u_pc</text>
 <polyline class="clk" points="148,515 155,506 162,515"/>
-<text class="clbl" x="155" y="407" text-anchor="middle">reset</text>
-<polyline class="wc" points="155,413 155,435" marker-end="url(#ac)"/>
+<text class="clbl" x="138" y="407" text-anchor="middle">reset</text>
+<polyline class="wc" points="138,413 138,435" marker-end="url(#ac)"/>
 <polyline class="wd" points="190,475 235,475" marker-end="url(#ad)"/>
 <text class="lbl" x="198" y="468" text-anchor="start">PC</text>
 <circle class="dotd" cx="215" cy="475" r="3.4"/>
@@ -67,7 +67,8 @@
 <text class="lbl" x="345" y="838" text-anchor="start">PCPlus4</text>
 <polyline class="wd" points="350,475 395,475"/>
 <text class="lbl" x="356" y="468" text-anchor="start">Instr</text>
-<line class="bus" x1="395" y1="175" x2="395" y2="605"/>
+<line class="bus" x1="395" y1="140" x2="395" y2="605"/>
+<circle class="dotd" cx="395" cy="140" r="3.4"/>
 <circle class="dotd" cx="395" cy="175" r="3.4"/>
 <circle class="dotd" cx="395" cy="215" r="3.4"/>
 <circle class="dotd" cx="395" cy="255" r="3.4"/>
@@ -76,6 +77,8 @@
 <circle class="dotd" cx="395" cy="450" r="3.4"/>
 <circle class="dotd" cx="395" cy="475" r="3.4"/>
 <circle class="dotd" cx="395" cy="605" r="3.4"/>
+<polyline class="wd" points="395,140 460,140" marker-end="url(#ad)"/>
+<text class="lbl" x="402" y="135" text-anchor="start">[24:20]</text>
 <polyline class="wd" points="395,175 460,175" marker-end="url(#ad)"/>
 <text class="lbl" x="402" y="170" text-anchor="start">[6:0]</text>
 <polyline class="wd" points="395,215 460,215" marker-end="url(#ad)"/>
@@ -94,6 +97,7 @@
 <text class="ttl" x="540.0" y="220.0" text-anchor="middle"></text>
 <text class="ttl" x="468" y="283" text-anchor="start">Control Unit</text>
 <text class="inst" x="468" y="297" text-anchor="start">u_ctrl</text>
+<text class="port" x="465" y="144" text-anchor="start">rs2</text>
 <text class="port" x="465" y="179" text-anchor="start">op</text>
 <text class="port" x="465" y="219" text-anchor="start">funct3</text>
 <text class="port" x="465" y="259" text-anchor="start">funct7</text>
@@ -107,6 +111,9 @@
 <text class="cport" x="616" y="271" text-anchor="end">ALUSrcA</text>
 <text class="cport" x="616" y="289" text-anchor="end">ImmSrc</text>
 <polyline class="wc" points="580,305 580,345" marker-end="url(#ac)"/>
+<text class="cport" x="530" y="139" text-anchor="middle">Halt</text>
+<polyline class="wc" points="530,125 530,100 172,100 172,435" marker-end="url(#ac)"/>
+<text class="clbl" x="178" y="115" text-anchor="start">Halt</text>
 <text class="clbl" x="586" y="330" text-anchor="start">RegWrite</text>
 <polyline class="wc" points="620,141 1245,141 1245,392" marker-end="url(#ac)"/>
 <polyline class="wc" points="620,159 1130,159 1130,385" marker-end="url(#ac)"/>
@@ -193,10 +200,13 @@
 <circle class="dotd" cx="990" cy="460" r="3.4"/>
 <polyline class="wd" points="990,460 990,885 22,885 22,520 45,520" marker-end="url(#ad)"/>
 <text class="lbl" x="500" y="878" text-anchor="start">JalrTarget = {ALUResult[31:1], 1'b0}</text>
-<rect class="blk" x="1030" y="385" width="140" height="150" rx="6"/>
+<rect class="bnew" x="1030" y="385" width="140" height="150" rx="6"/>
 <text class="ttl" x="1100.0" y="451.0" text-anchor="middle">Data</text>
 <text class="ttl" x="1100.0" y="467.0" text-anchor="middle">Memory</text>
 <text class="inst" x="1100.0" y="483.0" text-anchor="middle">u_dmem</text>
+<polyline class="wd" points="1075,369 1075,385" marker-end="url(#ad)"/>
+<text class="lbl" x="1070" y="378" text-anchor="end">[14:12]</text>
+<text class="port" x="1075" y="398" text-anchor="middle">funct3</text>
 <polyline class="clk" points="1093,535 1100,526 1107,535"/>
 <text class="port" x="1035" y="464" text-anchor="start">A</text>
 <text class="port" x="1035" y="514" text-anchor="start">WD</text>

@@ -14,9 +14,10 @@
 //     indica si la combinación es válida.
 //   - Decodificador principal: elige las señales del datapath según
 //     el opcode.
-// Instrucciones soportadas: add, sub, sll, slt, sltu, xor, srl, sra,
-// or, and, addi, slti, sltiu, xori, ori, andi, slli, srli, srai, lw,
-// sw, beq, bne, blt, bge, bltu, bgeu, jal, jalr, lui, auipc.
+// Soporta las 40 instrucciones de RV32I: add, sub, sll, slt, sltu,
+// xor, srl, sra, or, and, addi, slti, sltiu, xori, ori, andi, slli,
+// srli, srai, lb, lh, lw, lbu, lhu, sb, sh, sw, beq, bne, blt, bge,
+// bltu, bgeu, jal, jalr, lui, auipc, fence, ecall, ebreak.
 // Usa decodificación completa: RegWrite, MemWrite, Branch y Jump solo
 // valen 1 cuando la instrucción es válida. Cualquier otra combinación
 // deja todas las salidas en 0: no escribe registros ni memoria y el PC
@@ -38,6 +39,8 @@
 //             |                            | tipo R/I; blt, bltu, bgeu; constantes en riscv_pkg
 // 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 3: lui y auipc; salida ALUSrcA; ImmSrc de 3 bits
 // 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 4: jalr; salida Jalr
+// 13/12/2026  | Gabriel Fernández Hidalgo  | Pasos 5 y 6: lb/lh/lbu/lhu/sb/sh, fence (NOP),
+//             |                            | ecall/ebreak (salida Halt, entrada rs2)
 // ============================================================
 
 // ============================================================
@@ -46,6 +49,8 @@
 // op           : Opcode de la instrucción, Instr[6:0].
 // funct3       : Campo funct3, Instr[14:12].
 // funct7       : Campo funct7, Instr[31:25].
+// rs2          : Campo rs2, Instr[24:20]. Solo se usa para distinguir
+//                ecall (0) y ebreak (1) de otras instrucciones SYSTEM.
 //
 // SALIDAS
 // ------------------------------------------------------------
@@ -64,6 +69,11 @@
 // Jump         : 1 = salto incondicional relativo al PC (jal).
 // Jalr         : 1 = salto incondicional a rs1 + imm (jalr). El top
 //                toma {ALUResult[31:1], 1'b0} como siguiente PC.
+// Halt         : 1 = ecall o ebreak. El PC se congela y el procesador
+//                se detiene hasta el siguiente reset.
+//
+// El tamaño de loads y stores no pasa por aquí: data_mem recibe
+// funct3 directamente.
 //
 // En el top: PCSrc = {Jalr, Jump | (Branch & BranchCond)}. Jalr nunca
 // vale 1 junto con Jump o Branch.
@@ -75,6 +85,7 @@ module control_unit
     input  logic [6:0] op,
     input  logic [2:0] funct3,
     input  logic [6:0] funct7,
+    input  logic [4:0] rs2,
     output logic       RegWrite,
     output logic [1:0] ALUSrcA,
     output logic       ALUSrc,
@@ -84,7 +95,8 @@ module control_unit
     output logic [3:0] ALUControl,
     output logic       Branch,
     output logic       Jump,
-    output logic       Jalr
+    output logic       Jalr,
+    output logic       Halt
 );
 
     // ========================================================
@@ -147,6 +159,7 @@ module control_unit
         Branch     = 1'b0;
         Jump       = 1'b0;
         Jalr       = 1'b0;
+        Halt       = 1'b0;
 
         // 2. Decodificación por opcode
         case (op)
@@ -169,27 +182,27 @@ module control_unit
                 end
             end
 
-            // lw: dirección = rs1 + imm, rd <- ReadData
+            // Loads: dirección = rs1 + imm, rd <- ReadData (data_mem
+            // selecciona y extiende según funct3). 011, 110, 111 no existen.
             OP_LOAD: begin
-                if (funct3 == F3_WORD) begin
+                if (funct3 == F3_LB  || funct3 == F3_LH || funct3 == F3_WORD ||
+                    funct3 == F3_LBU || funct3 == F3_LHU) begin
                     RegWrite   = 1'b1;
                     ALUSrc     = 1'b1;
                     ImmSrc     = IMM_I;
                     ResultSrc  = RES_MEM;
                     ALUControl = ALU_ADD;
                 end
-                // lb, lh, lbu, lhu: pendientes (paso 5)
             end
 
-            // sw: dirección = rs1 + imm, Mem <- rs2
+            // Stores: dirección = rs1 + imm, Mem <- rs2 (sb, sh, sw)
             OP_STORE: begin
-                if (funct3 == F3_WORD) begin
+                if (funct3 == F3_LB || funct3 == F3_LH || funct3 == F3_WORD) begin
                     ALUSrc     = 1'b1;
                     ImmSrc     = IMM_S;
                     MemWrite   = 1'b1;
                     ALUControl = ALU_ADD;
                 end
-                // sb, sh: pendientes (paso 5)
             end
 
             // Bifurcaciones: la condición la evalúa branch_comp.
@@ -242,8 +255,23 @@ module control_unit
                 ALUControl = ALU_ADD;
             end
 
+            // fence: en un uniciclo sin cachés ni buffers de escritura todos
+            // los accesos ya están ordenados, así que es un NOP válido.
+            // pred/succ/fm y los campos rd/rs1 se ignoran.
+            OP_FENCE: begin
+            end
+
+            // ecall / ebreak: detienen el procesador (no hay traps ni CSR).
+            // Otras instrucciones SYSTEM (csrrw, mret, wfi...) no son de
+            // RV32I base y quedan como NOP.
+            OP_SYSTEM: begin
+                if (funct3 == F3_PRIV && funct7 == F7_NORMAL &&
+                    (rs2 == 5'd0 || rs2 == 5'd1))
+                    Halt = 1'b1;
+            end
+
             default: begin
-                // Opcode no soportado todavía: fence, ecall/ebreak (paso 6).
+                // Opcode inválido: todas las salidas en 0.
             end
         endcase
     end

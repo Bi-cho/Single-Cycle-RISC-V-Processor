@@ -6,7 +6,7 @@ Uso:
 
 Cada bloque y cada señal corresponde a una instancia o net de
 src/riscv_single_cycle.sv. Al cambiar el datapath (por ejemplo al agregar
-los loads y stores de byte) se edita la sección DIAGRAMA y se vuelve a generar.
+RV32M) se edita la sección DIAGRAMA y se vuelve a generar.
 """
 
 import os
@@ -85,10 +85,10 @@ def diagrama():
     text(97, 383, "PCNext", "lbl", "middle")
 
     # --- PC ---
-    block(120, 350, 190, 430, "PC", "u_pc")
+    block(120, 350, 190, 430, "PC", "u_pc", new=True)
     clock(155, 430)
-    text(155, 322, "reset", "clbl", "middle")
-    wire([(155, 328), (155, 350)], "c")
+    text(138, 322, "reset", "clbl", "middle")
+    wire([(138, 328), (138, 350)], "c")
 
     # --- PC -> IMEM, +4, PCTarget ---
     wire([(190, 390), (235, 390)])
@@ -115,10 +115,10 @@ def diagrama():
     # --- Bus de instrucción ---
     wire([(350, 390), (395, 390)], arrow=False)
     text(356, 383, "Instr", "lbl")
-    out.append(f'<line class="bus" x1="395" y1="{90 + OY}" x2="395" y2="{520 + OY}"/>')
-    for y in (90, 130, 170, 285, 325, 365, 390, 520):
+    out.append(f'<line class="bus" x1="395" y1="{55 + OY}" x2="395" y2="{520 + OY}"/>')
+    for y in (55, 90, 130, 170, 285, 325, 365, 390, 520):
         dot(395, y)
-    for y, s in ((90, "[6:0]"), (130, "[14:12]"), (170, "[31:25]")):
+    for y, s in ((55, "[24:20]"), (90, "[6:0]"), (130, "[14:12]"), (170, "[31:25]")):
         wire([(395, y), (460, y)])
         text(402, y - 5, s, "lbl")
     for y, s in ((285, "[19:15]"), (325, "[24:20]"), (365, "[11:7]")):
@@ -131,12 +131,15 @@ def diagrama():
     block(460, 40, 620, 220, "", None, new=True)
     text(468, 198, "Control Unit", "ttl")
     text(468, 212, "u_ctrl", "inst")
-    for y, s in ((90, "op"), (130, "funct3"), (170, "funct7")):
+    for y, s in ((55, "rs2"), (90, "op"), (130, "funct3"), (170, "funct7")):
         text(465, y + 4, s, "port")
     for y, s in ((56, "ResultSrc"), (74, "MemWrite"), (92, "Jalr"), (110, "Jump"), (128, "Branch"),
                  (146, "ALUControl"), (164, "ALUSrc"), (182, "ALUSrcA"), (200, "ImmSrc")):
         text(616, y + 4, s, "cport", "end")
     wire([(580, 220), (580, 260)], "c")                         # RegWrite
+    text(530, 54, "Halt", "cport", "middle")
+    wire([(530, 40), (530, 15), (172, 15), (172, 350)], "c")      # Halt -> PC
+    text(178, 30, "Halt", "clbl")
     text(586, 245, "RegWrite", "clbl")
 
     wire([(620, 56), (1245, 56), (1245, 307)], "c")             # ResultSrc
@@ -233,7 +236,10 @@ def diagrama():
     text(500, 793, "JalrTarget = {ALUResult[31:1], 1'b0}", "lbl")
 
     # --- Memoria de datos ---
-    block(1030, 300, 1170, 450, "Data\nMemory", "u_dmem")
+    block(1030, 300, 1170, 450, "Data\nMemory", "u_dmem", new=True)
+    wire([(1075, 284), (1075, 300)])
+    text(1070, 293, "[14:12]", "lbl", "end")
+    text(1075, 313, "funct3", "port", "middle")
     clock(1100, 450)
     text(1035, 379, "A", "port")
     text(1035, 429, "WD", "port")

@@ -11,7 +11,8 @@
 // por ciclo. Soporta add, sub, and, or, addi, lw, sw (Cap. 2) y
 // beq, bne, bge, jal (Cap. 3); la extensión RV32I agrega el resto de
 // operaciones tipo R/I, las 6 bifurcaciones, lui y auipc (mux de SrcA:
-// RD1, PC o 0) y jalr. El PC elige entre PC+4, PC+ImmExt y
+// RD1, PC o 0), jalr, loads/stores de byte y halfword (data_mem recibe
+// funct3), fence (NOP) y ecall/ebreak (Halt congela el PC). El PC elige entre PC+4, PC+ImmExt y
 // {ALUResult[31:1], 0} (jalr) según PCSrc. jal y jalr escriben PC+4
 // en rd mediante ResultSrc=10.
 //
@@ -29,6 +30,8 @@
 // 10/12/2026  | Gabriel Fernández Hidalgo  | RV32I: ALU sin Zero (bifurcaciones solo por branch_comp)
 // 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 3: mux de SrcA (RD1 / PC / 0) para lui y auipc; RD1 separado de SrcA
 // 12/12/2026  | Gabriel Fernández Hidalgo  | Paso 4: jalr; PCSrc de 2 bits y mux del PC de 3 entradas
+// 13/12/2026  | Gabriel Fernández Hidalgo  | Pasos 5 y 6: funct3 a data_mem; Halt congela el PC
+// 13/12/2026  | Gabriel Fernández Hidalgo  | Parámetros IMEM_WORDS y DMEM_WORDS (64 por defecto)
 //
 // ============================================================
 
@@ -36,7 +39,8 @@
 // ENTRADAS
 // ------------------------------------------------------------
 // clk   : Reloj. Todo el estado se actualiza en posedge clk.
-// reset : Reset síncrono activo en alto. Solo afecta al PC (PC=0).
+// reset : Reset síncrono activo en alto. Solo afecta al PC (PC=0) y
+//         saca al procesador del estado Halt.
 //
 // SALIDAS
 // ------------------------------------------------------------
@@ -45,7 +49,10 @@
 
 module riscv_single_cycle
     import riscv_pkg::*;
-(
+#(
+    parameter int IMEM_WORDS = 64,      // tamaño de las memorias en palabras
+    parameter int DMEM_WORDS = 64       // (potencias de 2)
+)(
     input  logic clk,
     input  logic reset
 );
@@ -79,6 +86,7 @@ module riscv_single_cycle
     logic        Branch;
     logic        Jump;
     logic        Jalr;
+    logic        Halt;
 
     // Señales de bifurcación / salto
     logic        BranchCond;
@@ -105,11 +113,12 @@ module riscv_single_cycle
         .clk    (clk),
         .reset  (reset),
         .PCNext (PCNext),
+        .Halt   (Halt),
         .PC     (PC)
     );
 
     // Memoria de instrucciones
-    instr_mem u_imem (
+    instr_mem #(.WORDS(IMEM_WORDS)) u_imem (
         .A  (PC),
         .RD (Instr)
     );
@@ -119,6 +128,7 @@ module riscv_single_cycle
         .op         (Instr[6:0]),
         .funct3     (Instr[14:12]),
         .funct7     (Instr[31:25]),
+        .rs2        (Instr[24:20]),
         .RegWrite   (RegWrite),
         .ALUSrcA    (ALUSrcA),
         .ALUSrc     (ALUSrc),
@@ -128,7 +138,8 @@ module riscv_single_cycle
         .ALUControl (ALUControl),
         .Branch     (Branch),
         .Jump       (Jump),
-        .Jalr       (Jalr)
+        .Jalr       (Jalr),
+        .Halt       (Halt)
     );
 
     // Banco de registros
@@ -193,12 +204,13 @@ module riscv_single_cycle
     );
 
     // Memoria de datos
-    data_mem u_dmem (
-        .clk (clk),
-        .WE  (MemWrite),
-        .A   (ALUResult),
-        .WD  (WriteData),
-        .RD  (ReadData)
+    data_mem #(.WORDS(DMEM_WORDS)) u_dmem (
+        .clk    (clk),
+        .WE     (MemWrite),
+        .funct3 (Instr[14:12]),
+        .A      (ALUResult),
+        .WD     (WriteData),
+        .RD     (ReadData)
     );
 
     // MUX Result de 3 entradas: 00=ALUResult, 01=ReadData, 10=PCPlus4
